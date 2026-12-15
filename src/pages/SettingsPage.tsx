@@ -137,7 +137,7 @@ export function SettingsPage() {
     if (tapTimer.current) window.clearTimeout(tapTimer.current)
     const next = taps + 1
     setTaps(next)
-    tapTimer.current = window.setTimeout(() => setTaps(0), 1800)
+    tapTimer.current = window.setTimeout(() => setTaps(0), 3000)
     if (next >= 10) {
       setTaps(0)
       setAdminErr('')
@@ -326,7 +326,7 @@ export function SettingsPage() {
         </section>
 
         <section className="card security-card">
-          <div className="security-logo" onClick={tapLogo} role="button" aria-label="App logo" title="Apka Tournament">
+          <div className="security-logo" onClick={tapLogo} role="button" aria-label="Tap 10 times to open admin access" title="Tap 10 times for admin access" style={{cursor:"pointer", userSelect:"none"}}>
             <img src="/logo.png" alt="Apka Tournament" />
             {taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
           </div>
