@@ -22,12 +22,13 @@ import {
 } from '../../components/ui'
 import { formatDateTime, formatINR, timeAgo } from '../../lib/utils'
 
-type Filter = 'all' | 'money' | 'roles' | 'security' | 'tournaments' | 'misdeeds'
+type Filter = 'all' | 'money' | 'roles' | 'security' | 'tournaments' | 'misdeeds' | 'checker'
 
 const moneyActions = /balance|deposit|withdrawal|payout|settle|refund|payment|entry/i
 const roleActions = /role|ban|wanted|complaint/i
 const securityActions = /admin|login|unlock|password|settings|maintenance/i
 const misdeedsActions = /strike|points_adjusted|player_banned_fair_report|report_and_ban/i
+const checkerActions = /tournament_approved|tournament_rejected|tournament_settled|result_submitted/i
 
 function moneyInDetails(details: Record<string, unknown> | null) {
   if (!details) return null
@@ -65,6 +66,8 @@ export function AdminAudit() {
           return /tournament|result|game/i.test(a.action)
         case 'misdeeds':
           return misdeedsActions.test(a.action) || /strike|cancelled/i.test(a.action)
+        case 'checker':
+          return checkerActions.test(a.action)
         default:
           return true
       }
@@ -114,6 +117,7 @@ export function AdminAudit() {
           { id: 'roles', label: 'Roles & safety' },
           { id: 'tournaments', label: 'Tournaments' },
           { id: 'misdeeds', label: 'Misdeeds' },
+          { id: 'checker', label: 'Checker audits' },
           { id: 'security', label: 'Security' },
         ]}
       />
