@@ -27,6 +27,7 @@ import {
   adminRemoveWanted,
   adminSearchUsers,
   adminSetRole,
+  adminSetTournamentPasswordPermission,
   adminUserDetail,
 } from '../../lib/api'
 import type { AdminUserRow } from '../../lib/api'
@@ -274,6 +275,28 @@ export function AdminUsers() {
                     </Button>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            <div className="detail-section">
+              <h4>Permissions</h4>
+              <div className="role-manage-row">
+                <span>Tournament join password</span>
+                <Badge tone={user.can_set_tournament_password ? 'success' : 'muted'}>{user.can_set_tournament_password ? 'Allowed' : 'Not allowed'}</Badge>
+                <Button
+                  size="sm"
+                  variant={user.can_set_tournament_password ? 'danger' : 'outline'}
+                  loading={busy === 'tpass'}
+                  onClick={() =>
+                    run(
+                      'tpass',
+                      () => adminSetTournamentPasswordPermission(user.id, !user.can_set_tournament_password),
+                      user.can_set_tournament_password ? 'Tournament password permission removed.' : 'Tournament password permission granted.',
+                    )
+                  }
+                >
+                  {user.can_set_tournament_password ? 'Remove' : 'Grant'}
+                </Button>
               </div>
             </div>
 

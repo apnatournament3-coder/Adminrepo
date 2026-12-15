@@ -38,6 +38,7 @@ export interface Profile {
   organise_on: boolean
   can_check: boolean
   check_on: boolean
+  can_set_tournament_password: boolean
   is_admin: boolean
   admin_access: boolean
   is_banned: boolean
@@ -118,6 +119,7 @@ export interface Tournament {
   game?: Game | null
   organiser?: PublicProfile | null
   winner?: PublicProfile | null
+  join_password: string | null
   started_at: string | null
   ended_at: string | null
   my_entry?: Participant | null

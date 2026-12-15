@@ -82,6 +82,7 @@ export function TournamentDetail() {
   const [joinBusy, setJoinBusy] = useState(false)
   const [matchBusy, setMatchBusy] = useState<'start' | 'end' | string | null>(null)
   const [joinError, setJoinError] = useState('')
+  const [joinPass, setJoinPass] = useState('')
 
   const [credsOpen, setCredsOpen] = useState(false)
   const [credForm, setCredForm] = useState(false)
@@ -220,6 +221,7 @@ export function TournamentDetail() {
     setJoinError('')
     setIgn('')
     setUid('')
+    setJoinPass('')
     setJoinOpen(true)
   }
 
@@ -230,7 +232,7 @@ export function TournamentDetail() {
     if (uid.trim().length < 4) return setJoinError('Enter your game UID.')
     setJoinBusy(true)
     try {
-      const res = await joinTournament(tournament.id, ign.trim(), uid.trim())
+      const res = await joinTournament(tournament.id, ign.trim(), uid.trim(), joinPass.trim() || undefined)
       success(`Slot #${res.slot_no} is yours. Entry fee deducted.`)
       await refreshWallet()
       setJoinOpen(false)
@@ -754,6 +756,13 @@ export function TournamentDetail() {
                   {!tournament.ended_at ? <span className="live-pill"><span className="live-dot" /> LIVE</span> : <span className="live-pill ended">Ended</span>}
                 </div>
               )}
+              {tournament.join_password && (
+                <div className="room-field" style={{marginBottom:8}}>
+                  <span>Join password</span>
+                  <b>{tournament.join_password}</b>
+                  <CopyButton value={tournament.join_password} />
+                </div>
+              )}
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>
                 <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}
               </Button>
@@ -837,6 +846,9 @@ export function TournamentDetail() {
           </Field>
           <Field label="Game UID" hint="Used by the organiser to invite/verify you">
             <Input value={uid} onChange={(e) => setUid(e.target.value)} placeholder="e.g. 1234567890" maxLength={32} />
+          </Field>
+          <Field label="Tournament password (if required)" hint="Ask the organiser if they shared a password.">
+            <Input value={joinPass} onChange={(e) => setJoinPass(e.target.value)} placeholder="Enter password" maxLength={20} />
           </Field>
           <Alert tone="info">
             Your slot number is assigned randomly. The entry fee is deducted immediately and refunded automatically if the match is cancelled.

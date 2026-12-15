@@ -42,6 +42,7 @@ export function CreateTournament() {
   const [start, setStart] = useState(minStartTime(60))
   const [rules, setRules] = useState(defaultRules)
   const [custom, setCustom] = useState('')
+  const [joinPassword, setJoinPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -95,6 +96,7 @@ export function CreateTournament() {
         bannerUrl: game.banner_url ?? null,
         rules,
         customRules: custom.trim() || null,
+        joinPassword: profile?.can_set_tournament_password && joinPassword.trim() ? joinPassword.trim() : undefined,
       })
       await refreshWallet()
       success('Tournament created. Players can join now.')
@@ -180,6 +182,11 @@ export function CreateTournament() {
               </Field>
               {startDate && <div className="muted-note">Selected: {formatDateTime(startDate.toISOString())}</div>}
               {tooSoon && <span className="field-warn"><AlertTriangle size={13} /> Pick a start time at least 10 minutes from now.</span>}
+              {profile?.can_set_tournament_password && (
+                <Field label="Tournament join password (optional)" hint="4-20 characters. Share this with players to let them join.">
+                  <Input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="e.g. 1234" maxLength={20} />
+                </Field>
+              )}
             </div>
           </section>
 

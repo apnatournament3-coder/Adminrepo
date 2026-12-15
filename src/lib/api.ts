@@ -239,11 +239,13 @@ export async function joinTournament(
   tournamentId: string,
   ign: string,
   gameUid: string,
+  joinPassword?: string,
 ): Promise<JoinResult> {
   return rpc<JoinResult>('join_tournament', {
     p_tournament: tournamentId,
     p_ign: ign,
     p_uid: gameUid,
+    p_join_password: joinPassword ?? null,
   })
 }
 
@@ -402,7 +404,7 @@ export interface CreateTournamentInput {
   customRules: string | null
 }
 
-export async function createTournament(input: CreateTournamentInput): Promise<{ id: string }> {
+export async function createTournament(input: CreateTournamentInput & { joinPassword?: string }): Promise<{ id: string }> {
   return rpc<{ id: string }>('create_tournament', {
     p_game: input.gameId,
     p_title: input.title,
@@ -414,6 +416,7 @@ export async function createTournament(input: CreateTournamentInput): Promise<{ 
     p_banner: input.bannerUrl,
     p_rules: input.rules,
     p_custom_rules: input.customRules,
+    p_join_password: input.joinPassword ?? null,
   })
 }
 
@@ -605,6 +608,10 @@ export async function adminSetRole(
   granted: boolean,
 ) {
   await rpc('admin_set_role', { p_user: userId, p_role: role, p_granted: granted })
+}
+
+export async function adminSetTournamentPasswordPermission(userId: string, granted: boolean) {
+  await rpc('admin_set_tournament_password_permission', { p_user: userId, p_granted: granted })
 }
 
 export async function adminBanUser(
