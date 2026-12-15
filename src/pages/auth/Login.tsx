@@ -24,7 +24,7 @@ export function AuthLayout({
       <div className="auth-grid">
         <div className="auth-card">
           <div className="auth-card-head auth-card-head-center">
-            <div className="auth-logo-mark"><Logo size={56} /></div>
+            <div className="auth-logo-mark"><Logo size={44} /></div>
             <h1>{title}</h1>
             <p>{sub}</p>
           </div>

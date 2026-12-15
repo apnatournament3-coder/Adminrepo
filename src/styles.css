@@ -1615,3 +1615,4 @@ a.list-row:hover { background: rgba(255, 255, 255, 0.025); }
   .quick-tile span { font-size: 12px; }
   .hero-mini-stat b { font-size: 18px; }
 }
+.auth-logo-mark .logo-img { border-radius: 14px; }
