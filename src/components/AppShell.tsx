@@ -228,26 +228,28 @@ export function AppShell() {
               <Link to="/app/support">Appeal</Link>
             </div>
           )}
-          {settings?.maintenance_mode && !(profile?.is_admin && profile?.admin_access) && (
-            <div className="banner-alert warn">
-              <Wrench size={18} />
-              <div>
-                <b>Maintenance mode</b>
-                <span>{settings.maintenance_message || 'New joins and deposits are paused. Affected entries are refunded.'}</span>
-              </div>
+          {settings?.maintenance_mode && !(profile?.is_admin && profile?.admin_access) ? (
+            <div className="maintenance-screen">
+              <Wrench size={48} />
+              <h2>Under Maintenance</h2>
+              <p>{settings.maintenance_message || 'We are performing scheduled maintenance. Please check back later.'}</p>
+              <Link to="/app/support" className="btn btn-ghost btn-sm">Contact Support</Link>
             </div>
+          ) : (
+            <>
+              {profile && profile.strikes > 0 && profile.can_organise && (
+                <div className="banner-alert warn">
+                  <ShieldAlert size={18} />
+                  <div>
+                    <b>{profile.strikes} organiser strike{profile.strikes > 1 ? 's' : ''}</b>
+                    <span>3 strikes suspend organiser tools automatically. Points: {profile.points}.</span>
+                  </div>
+                </div>
+              )}
+              <Outlet />
+              <div className="content-pad" />
+            </>
           )}
-          {profile && profile.strikes > 0 && profile.can_organise && (
-            <div className="banner-alert warn">
-              <ShieldAlert size={18} />
-              <div>
-                <b>{profile.strikes} organiser strike{profile.strikes > 1 ? 's' : ''}</b>
-                <span>3 strikes suspend organiser tools automatically. Points: {profile.points}.</span>
-              </div>
-            </div>
-          )}
-          <Outlet />
-          <div className="content-pad" />
         </main>
 
         <nav className="bottom-nav">

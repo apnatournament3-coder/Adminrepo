@@ -1952,3 +1952,18 @@ html, body, #root { overflow-x: hidden; }
 .player-uid-line { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
 .empty-slot b { color: var(--muted); font-weight: 600; }
 .empty-slot small { color: var(--muted); }
+
+/* ===== maintenance screen ===== */
+.maintenance-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+  min-height: 60vh;
+  padding: 40px 20px;
+  color: var(--text);
+}
+.maintenance-screen h2 { font-size: 28px; margin: 0; }
+.maintenance-screen p { max-width: 420px; color: var(--muted); line-height: 1.7; margin: 0; }
