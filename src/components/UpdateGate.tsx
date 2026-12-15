@@ -71,12 +71,16 @@ export function UpdateGate() {
           <span>Latest: <b>{latest}</b></span>
         </div>
         <div className="update-actions">
-          <a className="btn btn-primary btn-lg btn-block" href={url} target="_blank" rel="noreferrer">
+          <a className="btn btn-primary btn-lg btn-block" href={url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); window.open(url, '_blank'); }}>
             <Download size={18} /> Download update
           </a>
-          {!mustUpdate && (
+          {!mustUpdate ? (
             <Button variant="ghost" block onClick={() => setDismissed(true)}>
               Baad me
+            </Button>
+          ) : (
+            <Button variant="ghost" block onClick={() => window.location.reload()}>
+              Refresh
             </Button>
           )}
         </div>
