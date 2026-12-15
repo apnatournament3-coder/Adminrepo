@@ -218,13 +218,9 @@ export function Dashboard() {
 
       <section className="split-strip">
         <div>
-          <span className="eyebrow">Your entry, clearly split</span>
-          <h3>{settings?.winner_share ?? 40}% winner · {settings?.organiser_share ?? 20}% organiser · {settings?.checker_share ?? 20}% checker · {settings?.admin_share ?? 20}% platform</h3>
-          <p>Entry ₹10 × 50 slots = ₹500 pool → winner {formatINR(200)}. Only 40 slots fill? ₹400 is split in the same percentages.</p>
-        </div>
-        <div className="split-mini">
-          <div><span>Winner</span><b>{settings?.winner_share ?? 40}%</b></div>
-          <Progress value={settings?.winner_share ?? 40} total={100} />
+          <span className="eyebrow">Fair & automatic</span>
+          <h3>Prize automatic calculate hota hai</h3>
+          <p>Entry fee se pool banta hai aur winner prize system automatically calculate karke wallet me deta hai.</p>
         </div>
       </section>
 

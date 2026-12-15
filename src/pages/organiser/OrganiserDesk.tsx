@@ -78,7 +78,7 @@ export function OrganiserDesk() {
         <StatCard label="Active tournaments" value={stats.active.length} icon={Gauge} tone="brand" sub="Upcoming, full or live" />
         <StatCard label="Awaiting checker" value={stats.verify.length} icon={ShieldCheck} tone="gold" sub="Proof under review" />
         <StatCard label="Completed" value={stats.completed.length} icon={CheckCircle2} tone="green" sub="Settled matches" />
-        <StatCard label="Organiser earnings" value={formatINR(stats.earnings)} icon={HandCoins} tone="blue" sub={`${settings?.organiser_share ?? 20}% of collected pool`} />
+        <StatCard label="Organiser earnings" value={formatINR(stats.earnings)} icon={HandCoins} tone="blue" sub="Auto calculated from matches" />
       </div>
 
       <div className="organiser-layout">
@@ -160,7 +160,7 @@ export function OrganiserDesk() {
               <div className="total"><span>Organiser share</span><b>{formatINR(stats.earnings)}</b></div>
             </div>
             <div className="breakdown-note">
-              <Users size={13} /> Each completed match pays {settings?.organiser_share ?? 20}% of its actual collected pool.
+              <Users size={13} /> Har completed match ka earning automatically calculate hota hai.
             </div>
             <Link to="/app/history" className="btn btn-ghost btn-sm btn-block">View earnings history</Link>
           </section>

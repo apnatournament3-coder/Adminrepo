@@ -779,6 +779,29 @@ begin
     );
   end loop;
 
+  -- room unlock notification (5 minutes before start)
+  for v_t in
+    select t.id, t.title
+    from public.tournaments t
+    join public.tournament_credentials c on c.tournament_id = t.id
+    where t.status in ('upcoming','full')
+      and t.start_time - interval '5 minutes' <= now()
+      and t.start_time > now()
+  loop
+    for v_player in
+      select p.user_id from public.tournament_participants p
+      where p.tournament_id = v_t.id
+        and not exists (
+          select 1 from public.notifications n
+          where n.user_id = p.user_id
+            and n.link = '/app/tournaments/' || v_t.id
+            and n.title = 'Room unlocked'
+        )
+    loop
+      perform public.notify(v_player, 'Room unlocked', 'Room ID and password for "' || v_t.title || '" ab open hai. Jaldi join karo.', 'match', '/app/tournaments/' || v_t.id);
+    end loop;
+  end loop;
+
   -- move due matches live + reveal credentials
   for v_t in
     update public.tournaments

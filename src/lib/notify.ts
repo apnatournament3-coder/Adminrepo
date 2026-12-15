@@ -31,7 +31,6 @@ export async function showLocalNotification(title: string, body: string) {
             id: Math.floor(Date.now() % 2147483647),
             title,
             body,
-            smallIcon: 'ic_launcher',
             iconColor: '#d7ff63',
           },
         ],

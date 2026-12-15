@@ -259,17 +259,17 @@ export function CreateTournament() {
             </div>
 
             <div className="split-preview">
-              <span className="eyebrow"><Percent size={13} /> Prize split at full slots</span>
+              <span className="eyebrow"><Trophy size={13} /> Prize preview</span>
               <div className="split-preview-total">
                 <span>Collected pool</span>
                 <b>{formatINR(pool)}</b>
               </div>
-              <div className="split-preview-row winner"><span><Trophy size={14} /> Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))} · {wShare}%</b></div>
-              <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker</span><b>{formatINR(Math.round((pool * cShare) / 100))} · {cShare}%</b></div>
-              <div className="split-preview-row"><span><Sparkles size={14} /> Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))} · {aShare}%</b></div>
-              <div className="split-preview-row"><span><Wallet size={14} /> You</span><b>{formatINR(Math.round((pool * oShare) / 100))} · {oShare}%</b></div>
+              <div className="split-preview-row winner"><span><Trophy size={14} /> Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
+              <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
+              <div className="split-preview-row"><span><Sparkles size={14} /> Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
+              <div className="split-preview-row"><span><Wallet size={14} /> You</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
               <div className="breakdown-note">
-                <Info size={13} /> Only filled slots count. If 40 of 50 slots fill, the same percentages apply to ₹{formatINR(feeNum * 40)}.
+                <Info size={13} /> Sirf filled slots count honge. Prize automatic calculate hoga.
               </div>
             </div>
 

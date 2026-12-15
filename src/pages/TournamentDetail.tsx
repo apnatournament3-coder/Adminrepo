@@ -396,28 +396,24 @@ export function TournamentDetail() {
 
           <section className="card">
             <div className="card-head">
-              <h2>Prize split</h2>
-              <Badge tone="info"><Percent size={12} /> from actual pool</Badge>
+              <h2>Prize details</h2>
+              <Badge tone="info">Auto calculated</Badge>
             </div>
             <div className="payout-grid">
               <div className="payout-item winner">
-                <span><Trophy size={17} /> Winner</span>
-                <b>{winnerShare}%</b>
+                <span><Trophy size={17} /> Winner prize</span>
                 <strong>{pool > 0 ? formatINR(winnerAmount) : '—'}</strong>
               </div>
               <div className="payout-item">
                 <span><Users size={17} /> Organiser</span>
-                <b>{orgShare}%</b>
                 <strong>{pool > 0 ? formatINR(orgAmount) : '—'}</strong>
               </div>
               <div className="payout-item">
                 <span><ShieldCheck size={17} /> Scam checker</span>
-                <b>{chkShare}%</b>
                 <strong>{pool > 0 ? formatINR(chkAmount) : '—'}</strong>
               </div>
               <div className="payout-item">
                 <span><Sparkles size={17} /> Platform</span>
-                <b>{admShare}%</b>
                 <strong>{pool > 0 ? formatINR(admAmount) : '—'}</strong>
               </div>
             </div>

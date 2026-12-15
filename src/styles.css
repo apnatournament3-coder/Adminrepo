@@ -1696,3 +1696,38 @@ select.input option { background: #151b28; color: #f4f7fb; }
 .card-head h2 { min-width: 0; }
 .btn { max-width: 100%; }
 .maintenance-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* ===== Fix white tap / weird lines / settings list ===== */
+button, a { -webkit-tap-highlight-color: rgba(215,255,99,0.08); }
+.settings-list button,
+.settings-list a,
+.settings-list .settings-static {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  text-align: left;
+  font-size: 14px;
+}
+.settings-list button:hover,
+.settings-list a:hover { background: rgba(255,255,255,0.02); color: var(--text); }
+.settings-list button:active,
+.settings-list a:active,
+.settings-list button:focus,
+.settings-list a:focus { background: rgba(255,255,255,0.04); color: var(--text); outline: none; }
+.settings-list > *:last-child { border-bottom: 0; }
+.settings-list b { color: var(--muted); font-size: 13px; }
+
+/* FAQ cleanup */
+.faq-list { gap: 10px; }
+.faq-item { padding: 0 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--line); }
+.faq-item button { padding: 14px 0; border: 0; background: transparent; color: var(--text); box-shadow: none; }
+.faq-item button:active, .faq-item button:focus { background: transparent; color: var(--text); outline: none; }
+.faq-item.open { border-color: rgba(215,255,99,0.18); }
+
+/* notifications tap color */
+.notif-row, .notif-row:active, .notif-row:focus, .notif-row:hover {
+  background: transparent; color: inherit;
+}
+.notif-row.unread { background: rgba(215,255,99,0.04); }

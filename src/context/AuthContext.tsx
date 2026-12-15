@@ -55,6 +55,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
       if (error) throw error
       if (data) {
+        try {
+          const authEmail = (await supabase.auth.getUser()).data.user?.email?.trim().toLowerCase()
+          const profileEmail = String(data.email || '').trim().toLowerCase()
+          if (authEmail && profileEmail && authEmail !== profileEmail) {
+            await supabase.from('profiles').update({ email: authEmail }).eq('id', userId)
+            data.email = authEmail
+          }
+        } catch { /* ignore sync */ }
         if (mounted.current) {
           setProfile({
             ...data,
