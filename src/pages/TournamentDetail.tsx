@@ -419,7 +419,7 @@ export function TournamentDetail() {
             </div>
             <div className="payout-note">
               <Info size={14} />
-              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>. If fewer slots fill, the same percentages apply. Winner prize unlocks 24 hours after approval.
+              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>. Prize automatically calculate hota hai. Winner prize 24 hours ke baad unlock hota hai.
             </div>
           </section>
 
@@ -502,7 +502,6 @@ export function TournamentDetail() {
                   <div key={p.id} className="payout-row">
                     <span className={`payout-role role-${p.role}`}>{p.role}</span>
                     <b>@{p.username ?? '—'}</b>
-                    <span>{p.percent}%</span>
                     <strong>{formatINR(p.amount)}</strong>
                   </div>
                 ))}
