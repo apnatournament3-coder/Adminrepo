@@ -61,7 +61,7 @@ const statusTone: Record<ComplaintStatus, 'warn' | 'info' | 'success' | 'muted'>
 }
 
 export function SupportPage() {
-  const { profile } = useAuth()
+  const { profile, settings } = useAuth()
   const { toast, success } = useToast()
   const [category, setCategory] = useState('payment')
   const [against, setAgainst] = useState('')
@@ -216,7 +216,7 @@ export function SupportPage() {
               <b>Email support</b>
               <small>Include your username and UTR for payment issues.</small>
             </div>
-            <a className="btn btn-outline btn-sm" href="mailto:support@apkatournament.com">Write</a>
+            <a className="btn btn-outline btn-sm" href={`mailto:${settings?.support_email || 'support@apkatournament.com'}`}>Write</a>
           </section>
 
           <section className="card">
