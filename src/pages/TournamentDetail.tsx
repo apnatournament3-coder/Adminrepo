@@ -214,6 +214,7 @@ export function TournamentDetail() {
   const joinOpenNow = tournament.status === 'upcoming' && !started && !joined && !banned && !settings?.maintenance_mode
   const resultWindow = started && secondsToStart > -3600 && ['live', 'full', 'upcoming'].includes(tournament.status)
   const credWindow = started && secondsToStart > -900 && ['upcoming', 'full', 'live'].includes(tournament.status)
+  const canEditCreds = !started && ['upcoming', 'full'].includes(tournament.status)
 
   const openJoin = () => {
     setJoinError('')
@@ -643,6 +644,13 @@ export function TournamentDetail() {
                 <p className="muted-note">Checking room details…</p>
               ) : creds.data?.revealed && creds.data.room_id ? (
                 <div className="room-box">
+                  {tournament.my_entry?.slot_no && (
+                    <div className="room-field">
+                      <span>Your Slot</span>
+                      <b>#{tournament.my_entry.slot_no}</b>
+                      <CopyButton value={String(tournament.my_entry.slot_no)} />
+                    </div>
+                  )}
                   <div className="room-field">
                     <span>Room ID</span>
                     <b>{creds.data.room_id}</b>
@@ -653,6 +661,17 @@ export function TournamentDetail() {
                     <b>{creds.data.room_pass}</b>
                     <CopyButton value={creds.data.room_pass ?? ''} />
                   </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    block
+                    onClick={() => {
+                      const text = `Slot: #${tournament.my_entry?.slot_no ?? '-'}\nRoom ID: ${creds.data?.room_id ?? ''}\nPassword: ${creds.data?.room_pass ?? ''}`
+                      navigator.clipboard.writeText(text).then(() => success('Room details copied.')).catch(() => {})
+                    }}
+                  >
+                    Copy all details
+                  </Button>
                   <small>Do not share these details. Sharing can get you banned.</small>
                 </div>
               ) : (
@@ -661,7 +680,7 @@ export function TournamentDetail() {
                   <b>Unlocks 5 minutes before start</b>
                   <Countdown target={revealAt} className="big-countdown" />
                   <small>{formatDateTime(revealAt)}</small>
-                  {isOwner && !tournament.proof_screenshot_url && (
+                  {isOwner && canEditCreds && (
                     <Button size="sm" variant="outline" onClick={() => setCredForm(true)}>Add room details</Button>
                   )}
                 </div>
@@ -699,9 +718,10 @@ export function TournamentDetail() {
                   {!tournament.ended_at ? <span className="live-pill"><span className="live-dot" /> LIVE</span> : <span className="live-pill ended">Ended</span>}
                 </div>
               )}
-              <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!credWindow && started}>
-                <LockOpen size={15} /> {tournament.status === 'live' ? 'Update room details' : 'Add room details'}
+              <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>
+                <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}
               </Button>
+              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details are locked after start time.</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <Button size="sm" variant="primary" block loading={matchBusy==='start'} onClick={async () => {
                   setMatchBusy('start')
@@ -792,7 +812,7 @@ export function TournamentDetail() {
         open={credForm}
         onClose={() => setCredForm(false)}
         title="Room ID & password"
-        sub="Players see these 5 minutes before the start time."
+        sub="Add before start time. Players will get these details 5 minutes before start." 
         footer={
           <>
             <Button variant="ghost" onClick={() => setCredForm(false)}>Cancel</Button>
@@ -819,6 +839,13 @@ export function TournamentDetail() {
         footer={<Button onClick={() => setCredsOpen(false)}>Got it</Button>}
       >
         <div className="room-box">
+          {tournament.my_entry?.slot_no && (
+            <div className="room-field">
+              <span>Your Slot</span>
+              <b>#{tournament.my_entry.slot_no}</b>
+              <CopyButton value={String(tournament.my_entry.slot_no)} />
+            </div>
+          )}
           <div className="room-field">
             <span>Room ID</span>
             <b>{creds.data?.room_id}</b>
@@ -829,6 +856,17 @@ export function TournamentDetail() {
             <b>{creds.data?.room_pass}</b>
             <CopyButton value={creds.data?.room_pass ?? ''} />
           </div>
+          <Button
+            size="sm"
+            variant="outline"
+            block
+            onClick={() => {
+              const text = `Slot: #${tournament.my_entry?.slot_no ?? '-'}\nRoom ID: ${creds.data?.room_id ?? ''}\nPassword: ${creds.data?.room_pass ?? ''}`
+              navigator.clipboard.writeText(text).then(() => success('Room details copied.')).catch(() => {})
+            }}
+          >
+            Copy all details
+          </Button>
           <Alert tone="warn">Join the room on time. Sharing room details with anyone else can get you banned.</Alert>
         </div>
       </Modal>
