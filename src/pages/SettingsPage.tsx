@@ -326,9 +326,24 @@ export function SettingsPage() {
         </section>
 
         <section className="card security-card">
-          <div className="security-logo" onClick={tapLogo} role="button" aria-label="Tap 10 times to open admin access" title="Tap 10 times for admin access" style={{cursor:"pointer", userSelect:"none"}}>
+          <div className="security-logo" style={{position:'relative'}}>
             <img src="/logo.png" alt="Apka Tournament" />
             {taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
+            {settings?.logo_tap_admin === false ? (
+              <div
+                style={{position:'absolute', inset:0, cursor:'not-allowed', background:'transparent'}}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
+                aria-hidden="true"
+              />
+            ) : (
+              <div
+                style={{position:'absolute', inset:0, cursor:'pointer'}}
+                onClick={tapLogo}
+                role="button"
+                aria-label="Tap 10 times to open admin access"
+                title="Tap 10 times for admin access"
+              />
+            )}
           </div>
           <div>
             <h3>Secured by Apka Tournament</h3>
