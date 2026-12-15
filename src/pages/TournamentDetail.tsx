@@ -91,7 +91,7 @@ export function TournamentDetail() {
 
   const [resultOpen, setResultOpen] = useState(false)
   const [winnerId, setWinnerId] = useState('')
-  const [videoUrl, setVideoUrl] = useState('')
+  const [videoFile, setVideoFile] = useState<File | null>(null)
   const [resultNote, setResultNote] = useState('')
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [resultBusy, setResultBusy] = useState(false)
@@ -262,22 +262,24 @@ export function TournamentDetail() {
   const doSubmitResult = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!winnerId) return toast('Choose the winner.', 'error')
-    if (!isHttpUrl(videoUrl)) return toast('Paste a valid screen-recording link (https://).', 'error')
+    if (!videoFile) return toast('Upload the full match screen recording video.', 'error')
     if (!proofFile) return toast('Upload the winner screenshot.', 'error')
     if (!profile) return
     setResultBusy(true)
     try {
       const compressed = await compressImage(proofFile)
-      const path = await uploadPrivate('proofs', compressed, profile.id, 'result-')
+      const proofPath = await uploadPrivate('proofs', compressed, profile.id, 'result-')
+      const videoPath = await uploadPrivate('proofs', videoFile, profile.id, 'video-')
       await submitTournamentResult({
         tournamentId: tournament.id,
         winnerUserId: winnerId,
-        videoUrl: videoUrl.trim(),
-        screenshotPath: path,
+        videoUrl: videoPath,
+        screenshotPath: proofPath,
         note: resultNote.trim(),
       })
       success('Result submitted. A scam checker will verify the proof.')
       setResultOpen(false)
+      setVideoFile(null)
       await reload()
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -642,7 +644,7 @@ export function TournamentDetail() {
                 <span>Wallet</span>
                 <b>{formatINR(wallet.balance)}</b>
               </div>
-              {tournament.status === 'upcoming' && !started && !banned ? (
+              {tournament.status === 'upcoming' && secondsToStart > 300 && !banned ? (
                 <>
                   {settings?.maintenance_mode && <Alert tone="warn">Joining is paused for maintenance.</Alert>}
                   {!canAfford && tournament.entry_fee > 0 && (
@@ -927,8 +929,16 @@ export function TournamentDetail() {
               ))}
             </Select>
           </Field>
-          <Field label="Full match recording link" hint="YouTube unlisted, Drive or another https link. Do not upload someone else's match.">
-            <Input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://youtube.com/…" />
+          <Field label="Full match screen recording (video file)" hint="Upload the complete match recording file.">
+            <label className="file-drop">
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                onChange={(e) => setVideoFile(e.target.files?.[0] ?? null)}
+              />
+              <ImageIcon size={20} />
+              <span>{videoFile ? videoFile.name : 'Tap to upload video file'}</span>
+            </label>
           </Field>
           <Field label="Winner screenshot" hint="JPG/PNG showing the winning screen and game UID.">
             <label className="file-drop">

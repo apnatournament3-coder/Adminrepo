@@ -338,6 +338,7 @@ begin
     raise exception 'Joining is closed for this tournament.';
   end if;
   if now() >= v_t.start_time then raise exception 'This tournament has already started.'; end if;
+  if now() >= v_t.start_time - interval '5 minutes' then raise exception 'Joining closes 5 minutes before start time.'; end if;
   if v_t.joined_count >= v_t.total_slots then raise exception 'All slots are full.'; end if;
   if exists (select 1 from public.tournament_participants where tournament_id = p_tournament and user_id = v_user) then
     raise exception 'You have already joined this tournament.';
