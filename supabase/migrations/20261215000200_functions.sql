@@ -1268,6 +1268,7 @@ begin
     update_url = case when p_patch ? 'update_url' then nullif(trim(p_patch->>'update_url'), '') else update_url end,
     force_update = case when p_patch ? 'force_update' then (p_patch->>'force_update')::boolean else force_update end,
     auto_notify = case when p_patch ? 'auto_notify' then (p_patch->>'auto_notify')::boolean else auto_notify end,
+    logo_tap_admin = case when p_patch ? 'logo_tap_admin' then (p_patch->>'logo_tap_admin')::boolean else logo_tap_admin end,
     maintenance_message = case when p_patch ? 'maintenance_message' then nullif(p_patch->>'maintenance_message','') else maintenance_message end
   where id = 1;
 

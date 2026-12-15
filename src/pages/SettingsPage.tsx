@@ -133,6 +133,7 @@ export function SettingsPage() {
   }
 
   const tapLogo = () => {
+    if (settings?.logo_tap_admin === false && !profile?.is_admin) return
     if (tapTimer.current) window.clearTimeout(tapTimer.current)
     const next = taps + 1
     setTaps(next)
@@ -282,7 +283,7 @@ export function SettingsPage() {
 
           <div className="role-row">
             <span className="role-icon purple"><UserCog size={17} /></span>
-            <div><b>Admin</b><small>{profile.is_admin ? 'Admin unlocked — password protected' : 'Hidden access. Tap the app logo below 10 times.'}</small></div>
+            <div><b>Admin</b><small>{profile.is_admin ? 'Admin unlocked — password protected' : 'Hidden access. Not available.'}</small></div>
             {profile.is_admin ? (
               <Switch checked={profile.admin_access} onChange={(v) => toggle('admin', v)} disabled={roleBusy === 'admin' || banned} label="Admin tools" />
             ) : (
@@ -331,7 +332,7 @@ export function SettingsPage() {
           </div>
           <div>
             <h3>Secured by Apka Tournament</h3>
-            <p>Your wallet is protected server-side. Admin tools are hidden behind a password with 3 attempts per day.</p>
+            <p>Your account and wallet are protected.</p>
             <div className="security-tags">
               <span><ShieldCheck size={12} /> RLS</span>
               <span><LockKeyhole size={12} /> PBKDF2</span>

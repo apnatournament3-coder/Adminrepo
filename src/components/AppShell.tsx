@@ -47,7 +47,7 @@ function navGroups(profile: ReturnType<typeof useAuth>['profile']) {
     },
   ]
 
-  if (profile?.can_organise) {
+  if (profile?.can_organise && profile?.organise_on) {
     groups.push({
       title: 'Organiser',
       items: [
@@ -56,7 +56,7 @@ function navGroups(profile: ReturnType<typeof useAuth>['profile']) {
       ],
     })
   }
-  if (profile?.can_check) {
+  if (profile?.can_check && profile?.check_on) {
     groups.push({
       title: 'Checker',
       items: [{ to: '/checker', label: 'Scam checker desk', icon: ShieldCheck, end: true }],

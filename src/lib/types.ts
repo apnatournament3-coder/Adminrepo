@@ -250,6 +250,7 @@ export interface AppSettings {
   update_url: string | null
   force_update: boolean
   auto_notify: boolean
+  logo_tap_admin: boolean
   updated_at: string
 }
 

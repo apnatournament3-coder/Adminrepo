@@ -1825,3 +1825,12 @@ html, body, #root { overflow-x: hidden; }
 @media (max-width: 420px) {
   .detail-info-grid, .payout-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== rules readability ===== */
+.rules-box, .rules-box p, .rules-content, .detail-rules, .t-rules {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.7;
+}
+.rules-box { padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }

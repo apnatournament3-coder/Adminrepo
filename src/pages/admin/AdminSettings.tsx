@@ -51,6 +51,7 @@ interface FormState {
   update_url: string
   force_update: boolean
   auto_notify: boolean
+  logo_tap_admin: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -77,6 +78,7 @@ const blank: FormState = {
   update_url: '',
   force_update: false,
   auto_notify: true,
+  logo_tap_admin: true,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -118,6 +120,7 @@ export function AdminSettings() {
       update_url: settings.update_url ?? '',
       force_update: settings.force_update ?? false,
       auto_notify: settings.auto_notify ?? true,
+      logo_tap_admin: settings.logo_tap_admin ?? true,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -153,6 +156,7 @@ export function AdminSettings() {
         announcement: form.announcement,
         app_version: form.app_version,
         auto_notify: form.auto_notify,
+        logo_tap_admin: form.logo_tap_admin,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -347,6 +351,13 @@ export function AdminSettings() {
                   <small>Random promo/new tournament notifications users ko (max 2/day)</small>
                 </div>
                 <Switch checked={form.auto_notify} onChange={(v) => update('auto_notify', v)} label="Auto notifications" />
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Logo tap admin access</b>
+                  <small>Off karoge to settings logo tap se admin unlock open nahi hoga</small>
+                </div>
+                <Switch checked={form.logo_tap_admin} onChange={(v) => update('logo_tap_admin', v)} label="Logo tap admin access" />
               </div>
               <Button type="button" size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnounceOpen(true)}>Send push announcement</Button>
             </div>

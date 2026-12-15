@@ -35,22 +35,29 @@ export function Tournaments() {
     if (!data) return []
     const game = data.games.find((g) => g.slug === gameSlug)
     const now = Date.now()
-    return data.tournaments.filter((t) => {
-      if (game && t.game_id !== game.id) return false
-      if (search && !`${t.title} ${t.game?.name} ${t.mode} ${t.team_type}`.toLowerCase().includes(search.toLowerCase())) return false
-      switch (tab) {
-        case 'open':
-          return t.status === 'upcoming' && new Date(t.start_time).getTime() > now
-        case 'joined':
-          return joinedIds.has(t.id)
-        case 'live':
-          return t.status === 'live' || t.status === 'full' || t.status === 'awaiting_verification'
-        case 'finished':
-          return t.status === 'completed' || t.status === 'cancelled'
-        default:
-          return true
-      }
-    })
+    return data.tournaments
+      .filter((t) => {
+        if (game && t.game_id !== game.id) return false
+        if (search && !`${t.title} ${t.game?.name} ${t.mode} ${t.team_type}`.toLowerCase().includes(search.toLowerCase())) return false
+        switch (tab) {
+          case 'open':
+            return t.status === 'upcoming' && new Date(t.start_time).getTime() > now
+          case 'joined':
+            return joinedIds.has(t.id)
+          case 'live':
+            return t.status === 'live' || t.status === 'full' || t.status === 'awaiting_verification'
+          case 'finished':
+            return t.status === 'completed' || t.status === 'cancelled'
+          default:
+            return true
+        }
+      })
+      .sort((a, b) => {
+        const af = a.entry_fee === 0 ? 0 : 1
+        const bf = b.entry_fee === 0 ? 0 : 1
+        if (af !== bf) return af - bf
+        return new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+      })
   }, [data, gameSlug, tab, search, joinedIds])
 
   const counts = useMemo(() => {
