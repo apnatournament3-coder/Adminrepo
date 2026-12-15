@@ -133,7 +133,7 @@ export function SettingsPage() {
   }
 
   const tapLogo = () => {
-    if (settings?.logo_tap_admin === false) return
+    if (settings?.logo_tap_admin === false) { setTaps(0); return }
     if (tapTimer.current) window.clearTimeout(tapTimer.current)
     const next = taps + 1
     setTaps(next)
@@ -328,11 +328,12 @@ export function SettingsPage() {
         <section className="card security-card">
           <div className="security-logo" style={{position:'relative'}}>
             <img src="/logo.png" alt="Apka Tournament" />
-            {taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
+            {settings?.logo_tap_admin !== false && taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
             {settings?.logo_tap_admin === false ? (
               <div
-                style={{position:'absolute', inset:0, cursor:'not-allowed', background:'transparent'}}
-                onClick={(e) => { e.preventDefault(); e.stopPropagation() }}
+                style={{position:'absolute', inset:0, cursor:'not-allowed', background:'rgba(0,0,0,0.01)'}}
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setTaps(0) }}
+                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); setTaps(0) }}
                 aria-hidden="true"
               />
             ) : (
