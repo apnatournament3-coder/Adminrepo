@@ -2,7 +2,7 @@ import type { TournamentStatus, TxnKind } from './types'
 
 export const APP_NAME = 'Apka Tournament'
 
-export const APP_VERSION = (import.meta.env.VITE_APP_VERSION || '1.0.2').trim()
+export const APP_VERSION = (import.meta.env.VITE_APP_VERSION || '1.0.3').trim()
 
 export function isVersionLower(current: string, min: string) {
   const parse = (v: string) => v.trim().replace(/^v/i,'').split('.').map((n) => parseInt(n, 10) || 0)
