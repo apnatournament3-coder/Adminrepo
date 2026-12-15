@@ -69,17 +69,19 @@ export function CreateTournament() {
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
 
 
+  const fail = (msg: string) => { setError(msg); toast(msg, 'error'); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!game) return setError('Choose a game.')
-    if (title.trim().length < 3) return setError('Tournament name must be at least 3 characters.')
-    if (!mode) return setError('Choose a mode.')
-    if (!teamType) return setError('Choose a team type.')
-    if (slotsNum < 2) return setError('There must be at least 2 slots.')
-    if (feeNum < 0) return setError('Entry fee cannot be negative.')
-    if (!startDate || tooSoon) return setError('Start time must be at least 10 minutes from now.')
-    if (tooFar) return setError('Start time must be within 30 days.')
+    if (!game) return fail('Choose a game.')
+    if (title.trim().length < 3) return fail('Tournament name must be at least 3 characters.')
+    if (!mode) return fail('Choose a mode.')
+    if (!teamType) return fail('Choose a team type.')
+    if (slotsNum < 2) return fail('There must be at least 2 slots.')
+    if (feeNum < 0) return fail('Entry fee cannot be negative.')
+    if (!startDate || tooSoon) return fail('Start time must be at least 10 minutes from now.')
+    if (tooFar) return fail('Start time must be within 30 days.')
     setBusy(true)
     try {
       const { id } = await createTournament({
@@ -98,7 +100,10 @@ export function CreateTournament() {
       success('Tournament created. Players can join now.')
       navigate(`/app/tournaments/${id}`)
     } catch (err) {
-      setError(errorMessage(err))
+      const msg = errorMessage(err)
+      setError(msg)
+      toast(msg, 'error')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } finally {
       setBusy(false)
     }
