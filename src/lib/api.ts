@@ -470,8 +470,8 @@ export async function organiserEndMatch(tournamentId: string) {
   await rpc('organiser_end_match', { p_tournament: tournamentId })
 }
 
-export async function reportAndBanCheater(tournamentId: string, playerUserId: string, reason: string) {
-  await rpc('report_and_ban_cheater', { p_tournament: tournamentId, p_player: playerUserId, p_reason: reason })
+export async function reportAndBanCheater(tournamentId: string, playerUserId: string, reason: string, penaliseOrganiser = false) {
+  await rpc('report_and_ban_cheater', { p_tournament: tournamentId, p_player: playerUserId, p_reason: reason, p_penalise_organiser: penaliseOrganiser })
 }
 
 export async function verifyTournament(tournamentId: string, approve: boolean, reason: string) {

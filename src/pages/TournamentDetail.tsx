@@ -104,6 +104,7 @@ export function TournamentDetail() {
   const [reportOpen, setReportOpen] = useState(false)
   const [reportPlayer, setReportPlayer] = useState('')
   const [reportReason, setReportReason] = useState('')
+  const [reportPenalise, setReportPenalise] = useState(false)
   const [reportBusy, setReportBusy] = useState(false)
 
   const [revealTick, setRevealTick] = useState(0)
@@ -318,8 +319,8 @@ export function TournamentDetail() {
     if (reportReason.trim().length < 3) return toast('Give a reason (at least 3 characters).', 'error')
     setReportBusy(true)
     try {
-      await reportAndBanCheater(tournament.id, reportPlayer, reportReason.trim())
-      success('Player reported and banned. Other players refunded where applicable.')
+      await reportAndBanCheater(tournament.id, reportPlayer, reportReason.trim(), reportPenalise)
+      success('Report submitted.')
       setReportOpen(false)
       await reload()
       await refreshWallet()
@@ -814,7 +815,7 @@ export function TournamentDetail() {
                 <XCircle size={15} /> Cancel & refund
               </Button>
               {canReportUnfair && (
-                <Button size="sm" variant="outline" block onClick={() => { setReportPlayer(''); setReportReason(''); setReportOpen(true) }}>
+                <Button size="sm" variant="outline" block onClick={() => { setReportPlayer(''); setReportReason(''); setReportPenalise(false); setReportOpen(true) }}>
                   <Flag size={15} /> Report unfair play
                 </Button>
               )}
@@ -847,7 +848,7 @@ export function TournamentDetail() {
                 <b>Report unfair play</b>
                 <small>Ban a cheating player (within 10 hours of match end).</small>
               </div>
-              <Button size="sm" variant="danger" onClick={() => { setReportPlayer(''); setReportReason(''); setReportOpen(true) }}>Report</Button>
+              <Button size="sm" variant="danger" onClick={() => { setReportPlayer(''); setReportReason(''); setReportPenalise(false); setReportOpen(true) }}>Report</Button>
             </section>
           )}
           <section className="card support-card">
@@ -1054,6 +1055,11 @@ export function TournamentDetail() {
           <Field label="Reason">
             <Textarea value={reportReason} onChange={(e) => setReportReason(e.target.value)} rows={3} placeholder="Describe the unfair play/hacking" maxLength={500} />
           </Field>
+          {(isOwner || adminOn) && (
+            <label style={{display:'flex', gap:8, alignItems:'center', fontSize:13}}>
+              <input type="checkbox" checked={reportPenalise} onChange={e=>setReportPenalise(e.target.checked)} /> Also penalise organiser (add strike)
+            </label>
+          )}
           <Alert tone="warn">This action bans the selected player permanently and may refund other players.</Alert>
         </form>
       </Modal>
