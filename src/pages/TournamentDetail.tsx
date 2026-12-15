@@ -356,6 +356,32 @@ export function TournamentDetail() {
         </div>
       </div>
 
+      <div className="match-timer-strip">
+        <div className="match-timer-left">
+          <span className="match-timer-label">
+            {tournament.status === 'completed' ? 'Match completed'
+              : tournament.status === 'cancelled' ? 'Match cancelled'
+              : tournament.started_at ? 'Match started'
+              : secondsToStart > 0 ? 'Starts in'
+              : 'Start time reached'}
+          </span>
+          <small>
+            {tournament.started_at
+              ? `Started at ${formatDateTime(tournament.started_at)}`
+              : `Start time: ${formatDateTime(tournament.start_time)}`}
+          </small>
+        </div>
+        <div className="match-timer-right">
+          {!tournament.started_at && !['completed','cancelled'].includes(tournament.status) ? (
+            <Countdown target={tournament.start_time} className="big-countdown" />
+          ) : tournament.started_at && !tournament.ended_at ? (
+            <span className="live-pill"><span className="live-dot" /> LIVE</span>
+          ) : tournament.ended_at ? (
+            <span className="live-pill ended">Ended</span>
+          ) : null}
+        </div>
+      </div>
+
       {tournament.status === 'cancelled' && (
         <Alert tone="danger" title="Tournament cancelled">
           {tournament.cancelled_reason ?? 'This match was cancelled.'} Entry fees are refunded automatically to participants.
@@ -655,6 +681,24 @@ export function TournamentDetail() {
               <div className="oc-note">
                 <ShieldAlert size={14} /> Check players 10 minutes before start. Start the match within 5 minutes after start time.
               </div>
+              {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
+                <div className="start-timer-box">
+                  <div>
+                    <span className="start-timer-label">{secondsToStart > 0 ? 'Starts in' : 'Start window is open'}</span>
+                    <small>{formatDateTime(tournament.start_time)}</small>
+                  </div>
+                  <Countdown target={tournament.start_time} />
+                </div>
+              )}
+              {tournament.started_at && (
+                <div className="start-timer-box live">
+                  <div>
+                    <span className="start-timer-label">Match started</span>
+                    <small>{formatDateTime(tournament.started_at)}</small>
+                  </div>
+                  {!tournament.ended_at ? <span className="live-pill"><span className="live-dot" /> LIVE</span> : <span className="live-pill ended">Ended</span>}
+                </div>
+              )}
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!credWindow && started}>
                 <LockOpen size={15} /> {tournament.status === 'live' ? 'Update room details' : 'Add room details'}
               </Button>
