@@ -1866,3 +1866,31 @@ html, body, #root { overflow-x: hidden; }
 }
 .organiser-steps > div > b { font-size: 14px; line-height: 1.4; color: var(--text); }
 .organiser-steps > div > small { font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+/* ===== check-in pill ===== */
+.check-pill {
+  margin-left: auto;
+  border: 1px solid rgba(255,255,255,0.16);
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.check-pill.done {
+  border-color: rgba(125, 243, 168, 0.35);
+  background: rgba(125, 243, 168, 0.12);
+  color: #7df3a8;
+}
+.check-pill:disabled { opacity: 0.55; }
+.player-row { gap: 10px; }
+.player-main { min-width: 0; flex: 1; }
+.player-main b, .player-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-uid { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 520px) {
+  .player-row { flex-wrap: wrap; }
+  .player-uid { margin-left: 52px; width: calc(100% - 52px); }
+  .check-pill { margin-left: 52px; }
+}

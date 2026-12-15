@@ -33,6 +33,9 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import {
   cancelTournament,
+  organiserEndMatch,
+  organiserSetCheckin,
+  organiserStartMatch,
   getParticipants,
   getPayouts,
   getRoomCredentials,
@@ -77,6 +80,7 @@ export function TournamentDetail() {
   const [ign, setIgn] = useState('')
   const [uid, setUid] = useState('')
   const [joinBusy, setJoinBusy] = useState(false)
+  const [matchBusy, setMatchBusy] = useState<'start' | 'end' | string | null>(null)
   const [joinError, setJoinError] = useState('')
 
   const [credsOpen, setCredsOpen] = useState(false)
@@ -445,7 +449,7 @@ export function TournamentDetail() {
             <section className="card">
               <div className="card-head">
                 <h2>Joined players <span className="count-pill">{data.participants.length}</span></h2>
-                {isOwner && <Badge tone="muted">In-game IDs</Badge>}
+                {isOwner && <Badge tone="muted">{data.participants.filter(p=>p.checked_in).length}/{data.participants.length} checked</Badge>}
               </div>
               <div className="player-list">
                 {data.participants.map((p) => (
@@ -457,6 +461,26 @@ export function TournamentDetail() {
                       <small>@{p.username ?? p.user_id.slice(0, 6)}</small>
                     </div>
                     <span className="player-uid">UID {p.game_uid}</span>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        className={cn('check-pill', p.checked_in && 'done')}
+                        disabled={matchBusy === p.id || !!tournament.started_at || tournament.status === 'cancelled' || tournament.status === 'completed'}
+                        onClick={async () => {
+                          setMatchBusy(p.id)
+                          try {
+                            await organiserSetCheckin(p.id, !p.checked_in)
+                            await reload()
+                          } catch (err) {
+                            toast(errorMessage(err), 'error')
+                          } finally {
+                            setMatchBusy(null)
+                          }
+                        }}
+                      >
+                        {p.checked_in ? 'Checked' : 'Check'}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -629,18 +653,34 @@ export function TournamentDetail() {
             <section className="card organiser-controls">
               <div className="card-head"><h2>Organiser controls</h2><Badge tone="brand">Host</Badge></div>
               <div className="oc-note">
-                <ShieldAlert size={14} /> You cannot verify your own result. An independent checker must approve.
+                <ShieldAlert size={14} /> Check players 10 minutes before start. Start the match within 5 minutes after start time.
               </div>
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!credWindow && started}>
                 <LockOpen size={15} /> {tournament.status === 'live' ? 'Update room details' : 'Add room details'}
               </Button>
-              <Button size="sm" variant="outline" block onClick={() => setResultOpen(true)} disabled={!resultWindow}>
+              {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
+                <Button size="sm" variant="primary" block loading={matchBusy==='start'} onClick={async () => {
+                  setMatchBusy('start')
+                  try { await organiserStartMatch(tournament.id); success('Match started.'); await reload() } catch (err) { toast(errorMessage(err), 'error') } finally { setMatchBusy(null) }
+                }}>
+                  <PlayCircle size={15} /> Start match
+                </Button>
+              )}
+              {tournament.status === 'live' && !tournament.ended_at && (
+                <Button size="sm" variant="outline" block loading={matchBusy==='end'} onClick={async () => {
+                  setMatchBusy('end')
+                  try { await organiserEndMatch(tournament.id); success('Match ended. Now submit the winner.'); await reload() } catch (err) { toast(errorMessage(err), 'error') } finally { setMatchBusy(null) }
+                }}>
+                  <CheckCircle2 size={15} /> End match
+                </Button>
+              )}
+              <Button size="sm" variant="outline" block onClick={() => setResultOpen(true)} disabled={!resultWindow || (!!tournament.started_at && !tournament.ended_at)}>
                 <Medal size={15} /> Submit winner & proof
               </Button>
               <Button size="sm" variant="danger" block onClick={() => setCancelOpen(true)} disabled={['completed', 'cancelled'].includes(tournament.status)}>
                 <XCircle size={15} /> Cancel & refund
               </Button>
-              <small className="oc-hint">Cancelling adds a strike. 3 strikes suspend organiser tools.</small>
+              <small className="oc-hint">If start is not pressed within 5 minutes of start time, match auto-cancels and refunds players.</small>
             </section>
           )}
 

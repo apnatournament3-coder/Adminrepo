@@ -118,6 +118,8 @@ export interface Tournament {
   game?: Game | null
   organiser?: PublicProfile | null
   winner?: PublicProfile | null
+  started_at: string | null
+  ended_at: string | null
   my_entry?: Participant | null
 }
 
@@ -131,6 +133,8 @@ export interface Participant {
   joined_at: string
   refunded: boolean
   prize: number
+  checked_in?: boolean
+  checked_in_at?: string | null
   username?: string
   avatar_url?: string | null
 }

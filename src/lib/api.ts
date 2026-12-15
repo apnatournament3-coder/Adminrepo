@@ -445,6 +445,18 @@ export async function cancelTournament(tournamentId: string, reason: string) {
   await rpc('cancel_tournament', { p_tournament: tournamentId, p_reason: reason })
 }
 
+export async function organiserSetCheckin(participantId: string, checked: boolean) {
+  await rpc('organiser_set_checkin', { p_participant: participantId, p_checked: checked })
+}
+
+export async function organiserStartMatch(tournamentId: string) {
+  await rpc('organiser_start_match', { p_tournament: tournamentId })
+}
+
+export async function organiserEndMatch(tournamentId: string) {
+  await rpc('organiser_end_match', { p_tournament: tournamentId })
+}
+
 export async function verifyTournament(tournamentId: string, approve: boolean, reason: string) {
   await rpc('verify_tournament', {
     p_tournament: tournamentId,
