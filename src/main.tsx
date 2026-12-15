@@ -5,6 +5,7 @@ import { App as CapApp } from '@capacitor/app'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { App } from './App'
 import './styles.css'
+import { initSoundSystem } from './lib/sound'
 
 async function setupNative() {
   if (!Capacitor.isNativePlatform()) return
@@ -34,6 +35,7 @@ async function setupNative() {
 }
 
 void setupNative()
+initSoundSystem()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

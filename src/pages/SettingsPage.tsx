@@ -29,6 +29,7 @@ import { adminChangePassword, adminSetupPassword, adminUnlock, changePassword, c
 import { privacyPolicy, terms } from '../lib/legal'
 import { Alert, Avatar, Badge, Button, Field, Input, Modal, PageHead, Switch } from '../components/ui'
 import { errorMessage, formatDate, isBanned } from '../lib/utils'
+import { getBgMusicOn, getTapSoundOn, setBgMusicOn, setTapSoundOn, applyBgMusic } from '../lib/sound'
 
 export function SettingsPage() {
   const { profile, settings, refreshProfile, logout } = useAuth()
@@ -47,6 +48,8 @@ export function SettingsPage() {
   const [legal, setLegal] = useState<'privacy' | 'terms' | null>(null)
 
   const [taps, setTaps] = useState(0)
+  const [bgMusic, setBgMusic] = useState(getBgMusicOn())
+  const [tapSound, setTapSound] = useState(getTapSoundOn())
   const tapTimer = useRef<number | null>(null)
 
   const [adminOpen, setAdminOpen] = useState(false)
@@ -296,6 +299,21 @@ export function SettingsPage() {
         </section>
 
         <section className="card">
+          <div className="card-head"><h2><Megaphone size={17} /> Sound settings</h2></div>
+          <p className="small-copy">App music aur tap sound yahan se on/off karo.</p>
+          <div className="role-row">
+            <span className="role-icon blue"><Megaphone size={17} /></span>
+            <div><b>Background music</b><small>App ka background music</small></div>
+            <Switch checked={bgMusic} onChange={(v) => { setBgMusic(v); setBgMusicOn(v); if (v) void applyBgMusic() }} label="Background music" />
+          </div>
+          <div className="role-row">
+            <span className="role-icon green"><BadgeCheck size={17} /></span>
+            <div><b>Tap sound</b><small>Button tap par sound</small></div>
+            <Switch checked={tapSound} onChange={(v) => { setTapSound(v); setTapSoundOn(v) }} label="Tap sound" />
+          </div>
+        </section>
+
+        <section className="card">
           <div className="card-head"><h2><SettingsIcon size={17} /> App & legal</h2></div>
           <div className="settings-list">
             <button onClick={() => setLegal('privacy')}><span><FileText size={16} /> Privacy Policy</span><ChevronRight size={16} /></button>
@@ -311,7 +329,7 @@ export function SettingsPage() {
 
         <section className="card security-card">
           <div className="security-logo" onClick={tapLogo} role="button" aria-label="App logo" title="Apka Tournament">
-            <img src="/logo.png" alt="Apka Tournament" onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.svg' }} />
+            <img src="/logo.png" alt="Apka Tournament" />
             {taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
           </div>
           <div>
