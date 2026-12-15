@@ -33,8 +33,8 @@ export function CheckerDesk() {
 
   const stats = useMemo(() => {
     const queue = data?.queue ?? []
-    const awaiting = queue.filter((t) => t.status === 'awaiting_verification')
-    const disputed = queue.filter((t) => t.status === 'disputed')
+    const awaiting = queue.filter((t) => t.status === 'awaiting_verification' && !t.is_private)
+    const disputed = queue.filter((t) => t.status === 'disputed' && !t.is_private)
     const pool = awaiting.reduce((s, t) => s + t.entry_fee * t.joined_count, 0)
     return { queue, awaiting, disputed, pool, checks: data?.checks ?? [] }
   }, [data])

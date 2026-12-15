@@ -119,6 +119,7 @@ export interface Tournament {
   game?: Game | null
   organiser?: PublicProfile | null
   winner?: PublicProfile | null
+  is_private: boolean
   join_password: string | null
   started_at: string | null
   ended_at: string | null
