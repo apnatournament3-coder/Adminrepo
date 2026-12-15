@@ -1136,7 +1136,7 @@ begin
 
   select count(*) into v_count from public.complaints
   where from_user = v_user and created_at > now() - interval '24 hours';
-  if v_count >= 5 then raise exception 'You can send up to 5 complaints per day.'; end if;
+  if v_count >= 1 then raise exception 'You can send only 1 complaint per day. Please add full details in one complaint.'; end if;
 
   if p_against_username is not null and trim(p_against_username) <> '' then
     select id into v_against from public.profiles where username = trim(p_against_username)::extensions.citext;
@@ -1244,6 +1244,7 @@ begin
     min_app_version = case when p_patch ? 'min_app_version' then coalesce(nullif(p_patch->>'min_app_version',''), min_app_version) else min_app_version end,
     update_url = case when p_patch ? 'update_url' then nullif(trim(p_patch->>'update_url'), '') else update_url end,
     force_update = case when p_patch ? 'force_update' then (p_patch->>'force_update')::boolean else force_update end,
+    auto_notify = case when p_patch ? 'auto_notify' then (p_patch->>'auto_notify')::boolean else auto_notify end,
     maintenance_message = case when p_patch ? 'maintenance_message' then nullif(p_patch->>'maintenance_message','') else maintenance_message end
   where id = 1;
 

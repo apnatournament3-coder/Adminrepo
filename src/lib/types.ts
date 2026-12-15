@@ -249,6 +249,7 @@ export interface AppSettings {
   min_app_version: string | null
   update_url: string | null
   force_update: boolean
+  auto_notify: boolean
   updated_at: string
 }
 

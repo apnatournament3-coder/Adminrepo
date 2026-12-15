@@ -50,6 +50,7 @@ interface FormState {
   min_app_version: string
   update_url: string
   force_update: boolean
+  auto_notify: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -75,6 +76,7 @@ const blank: FormState = {
   min_app_version: '1.0.0',
   update_url: '',
   force_update: false,
+  auto_notify: true,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -115,6 +117,7 @@ export function AdminSettings() {
       min_app_version: settings.min_app_version ?? '1.0.0',
       update_url: settings.update_url ?? '',
       force_update: settings.force_update ?? false,
+      auto_notify: settings.auto_notify ?? true,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -152,6 +155,7 @@ export function AdminSettings() {
         min_app_version: form.min_app_version,
         update_url: form.update_url || null,
         force_update: form.force_update,
+        auto_notify: form.auto_notify,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -350,9 +354,16 @@ export function AdminSettings() {
               <div className="gateway-row">
                 <div>
                   <b>Force update</b>
-                  <small>ON hone par sab users ko update popup dikhega (app block ho jayega)</small>
+                  <small>ON hone par purane version walon ko update popup dikhega</small>
                 </div>
                 <Switch checked={form.force_update} onChange={(v) => update('force_update', v)} label="Force update enabled" />
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Auto notifications</b>
+                  <small>Random promo/new tournament notifications users ko (max 2/day)</small>
+                </div>
+                <Switch checked={form.auto_notify} onChange={(v) => update('auto_notify', v)} label="Auto notifications" />
               </div>
               <Button type="button" size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnounceOpen(true)}>Send push announcement</Button>
             </div>

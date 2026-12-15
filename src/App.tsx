@@ -5,6 +5,7 @@ import { NotFound, Protected, RoleGate } from './components/guards'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
 import { UpdateGate } from './components/UpdateGate'
+import { AutoPromo } from './components/AutoPromo'
 import { Dashboard } from './pages/Dashboard'
 import { Tournaments } from './pages/Tournaments'
 import { TournamentDetail } from './pages/TournamentDetail'
@@ -45,6 +46,7 @@ export function App() {
         <UpdateGate />
         <BrowserRouter>
           <ScrollToTop />
+          <AutoPromo />
           <Routes>
             <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="/login" element={<Login />} />

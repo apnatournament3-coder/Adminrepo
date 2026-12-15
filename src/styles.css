@@ -1621,3 +1621,55 @@ a.list-row:hover { background: rgba(255, 255, 255, 0.025); }
 .topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(58px + env(safe-area-inset-top, 0px)); }
 .bottom-nav { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .auth-shell { padding-top: env(safe-area-inset-top, 0px); }
+
+/* ===== Fix: input/textarea visibility (Android/WebView/autofill) ===== */
+.input, input.input, textarea.input, select.input {
+  background-color: #0e141f !important;
+  color: #f4f7fb !important;
+  -webkit-text-fill-color: #f4f7fb !important;
+  caret-color: #d7ff63;
+}
+.input::placeholder { color: #7f8a9d !important; -webkit-text-fill-color: #7f8a9d !important; }
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus,
+.input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f4f7fb !important;
+  -webkit-box-shadow: 0 0 0 1000px #0e141f inset !important;
+  box-shadow: 0 0 0 1000px #0e141f inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+select.input option { background: #151b28; color: #f4f7fb; }
+.textarea { min-height: 96px; line-height: 1.6; }
+
+/* FAQ/quick answer buttons */
+.faq-item button {
+  width: 100%; text-align: left; background: transparent; color: var(--text);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; font-size: 14px; line-height: 1.5;
+}
+.faq-item button span { flex: 1; min-width: 0; text-align: left; }
+.faq-item p { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 0 0 14px; padding-right: 8px; }
+
+/* UPI line overflow fix */
+.upi-line { flex-wrap: wrap; align-items: flex-start; }
+.upi-line span { min-width: 0; overflow-wrap: anywhere; word-break: break-word; flex: 1; }
+.upi-line .copy-btn, .upi-line button { flex: none; }
+
+/* Avatar upload overlap fix */
+.avatar-edit { position: relative; width: 74px; height: 74px; flex: none; }
+.avatar-cam {
+  position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px;
+  border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand); color: #0b0f08; border: 2px solid #121722;
+  cursor: pointer; z-index: 2;
+}
+.avatar-cam input { display: none; }
+.pay-box { align-items: flex-start; }
+.pay-info { min-width: 0; overflow: hidden; }
+.upi-line span { font-size: 14px; line-height: 1.4; }
+@media (max-width: 520px) {
+  .pay-box { flex-direction: column; align-items: flex-start; }
+  .qr-frame { width: 140px; height: 140px; }
+  .pay-info { width: 100%; }
+}
