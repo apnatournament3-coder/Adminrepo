@@ -59,7 +59,7 @@ export function CheckerDesk() {
       </Alert>
 
       <div className="stat-grid">
-        <StatCard label="Awaiting approval" value={stats.awaiting.length} icon={Timer} tone="gold" sub="Approve within the 1-hour rule" />
+        <StatCard label="Awaiting approval" value={stats.awaiting.length} icon={Timer} tone="gold" sub="Approve within the 6-hour rule" />
         <StatCard label="Rejected / disputed" value={stats.disputed.length} icon={FileWarning} tone="red" sub="Needs admin resolution" />
         <StatCard label="Proof pool pending" value={formatINR(stats.pool)} icon={ShieldCheck} tone="brand" sub="Fees tied to pending matches" />
         <StatCard label="Checked by you" value={stats.checks.length} icon={CheckCircle2} tone="green" sub="Lifetime approvals" />
@@ -106,7 +106,7 @@ export function CheckerDesk() {
           <Empty
             icon={CheckCircle2}
             title="Queue is clear"
-            text="No submitted results are waiting. New proof appears here instantly when an organiser submits within the 1-hour window."
+            text="No submitted results are waiting. New proof appears here instantly when an organiser submits within the 6-hour window."
           />
         )}
       </section>
@@ -139,7 +139,7 @@ export function CheckerDesk() {
           <div><b>Edited screenshot</b><p>Fonts, spacing or the scoreboard look altered. Ask for the raw file.</p></div>
           <div><b>Organiser collusion</b><p>The winner is a friend, teammate or alternate account of the organiser.</p></div>
           <div><b>Partial recording</b><p>The video starts near the end and does not show the full match.</p></div>
-          <div><b>Late submission</b><p>Proof is submitted after the strict 1-hour window; the safety tick cancels and refunds.</p></div>
+          <div><b>Late submission</b><p>Proof is submitted after the strict 6-hour window; the safety tick cancels and refunds.</p></div>
         </div>
       </section>
 

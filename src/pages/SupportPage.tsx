@@ -41,7 +41,7 @@ const faqs = [
   },
   {
     q: 'My match was cancelled. Where is my refund?',
-    a: 'Cancelled matches are refunded automatically to your wallet. If a result is not approved within 1 hour of start, the safety rule cancels and refunds every entry.',
+    a: 'Cancelled matches are refunded automatically to your wallet. If a result is not approved within 6 hours of start, the safety rule cancels and refunds every entry.',
   },
   {
     q: 'Why is my prize locked?',

@@ -486,7 +486,7 @@ begin
   if v_t.organiser_id <> v_user then raise exception 'Only the organiser can submit the result.'; end if;
   if v_t.status not in ('live','full','upcoming') then raise exception 'Result cannot be submitted for this tournament.'; end if;
   if now() < v_t.start_time then raise exception 'The match has not started yet.'; end if;
-  if now() > v_t.start_time + interval '1 hour' then raise exception 'The 1 hour result window has closed.'; end if;
+  if now() > v_t.start_time + interval '6 hours' then raise exception 'The 6 hour result window has closed.'; end if;
   if v_t.winner_id is not null or v_t.result_submitted_at is not null then raise exception 'Result already submitted.'; end if;
   if p_winner is null or not exists (
     select 1 from public.tournament_participants where tournament_id = p_tournament and user_id = p_winner
@@ -769,7 +769,7 @@ begin
   for v_t in
     select id, title, start_time from public.tournaments
     where status in ('upcoming','full','live','awaiting_verification','disputed')
-      and start_time + interval '1 hour' < now()
+      and start_time + interval '6 hours' < now()
   loop
     perform public.cancel_tournament_internal(
       v_t.id,
@@ -819,7 +819,7 @@ begin
       );
     end loop;
     perform public.notify(v_t.organiser_id, 'Your match is live',
-      '"' || v_t.title || '" has started. Submit the result within 1 hour.', 'match',
+      '"' || v_t.title || '" has started. Submit the result within 6 hours.', 'match',
       '/organiser/tournaments/' || v_t.id);
   end loop;
 end;

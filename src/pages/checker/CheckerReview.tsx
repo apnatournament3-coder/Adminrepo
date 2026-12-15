@@ -159,7 +159,7 @@ export function CheckerReview() {
       )}
       {t.status === 'awaiting_verification' && secondsLeft < 900 && (
         <Alert tone="danger" title="Auto-refund is close">
-          Only {Math.max(0, Math.floor(secondsLeft / 60))} minutes remain before the 1-hour safety rule cancels and refunds
+          Only {Math.max(0, Math.floor(secondsLeft / 60))} minutes remain before the 6-hour safety rule cancels and refunds
           this match. Review now.
         </Alert>
       )}

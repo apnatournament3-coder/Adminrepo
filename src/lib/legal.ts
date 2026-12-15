@@ -34,7 +34,7 @@ You may update your profile, change your password, disable organiser/checker too
 You must be 18 or older to add money or withdraw. One account per person. Boosting, account sharing, teaming, fake proof, modified apps and abusing room credentials can lead to warnings, point deductions, suspension or a permanent ban.
 
 9. Refunds
-If a tournament is cancelled by the organiser, admin or the automatic 1-hour safety rule, entry fees are returned automatically to the wallet. Withdrawal requests are reviewed manually.
+If a tournament is cancelled by the organiser, admin or the automatic 6-hour safety rule, entry fees are returned automatically to the wallet. Withdrawal requests are reviewed manually.
 
 10. Contact
 Use in-app Support or email apnatournament3@gmail.com. Grievance requests are acknowledged within 48 hours.`
@@ -46,7 +46,7 @@ Last updated: 15 December 2026
 2. One account per person. Your username, phone and email must be accurate and unique.
 3. Entry fees are deducted from your wallet when you join. Slots are assigned randomly.
 4. Room ID and password unlock 5 minutes before the scheduled start. Sharing them with non-participants is prohibited.
-5. The organiser must submit the winner and full-match recording within 1 hour. A scam checker (not the organiser) verifies the proof. If proof is missing or not approved within 1 hour, the match is cancelled and every entry fee is refunded automatically.
+5. The organiser must submit the winner and full-match recording within 6 hours. A scam checker (not the organiser) verifies the proof. If proof is missing or not approved within 6 hours, the match is cancelled and every entry fee is refunded automatically.
 6. Prize split is calculated by the platform from the actual collected pool: winner, organiser, checker and platform shares are shown before you join. A partially filled tournament is split using the same percentages.
 7. Winner prizes are held for 24 hours before withdrawal. All withdrawals are paid manually after review to the UPI ID provided.
 8. Abuse, fake UTRs, duplicate accounts, collusion, hacking, account sharing or fake proof can lead to balance holds, bans and forfeiture. Admin decisions on cheating are final after review.

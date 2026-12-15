@@ -4,9 +4,7 @@ import {
   AlertTriangle,
   CalendarClock,
   Gamepad2,
-  ImagePlus,
   Info,
-  Percent,
   Save,
   ShieldCheck,
   Sparkles,
@@ -16,10 +14,9 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
-import { createTournament, getGames, uploadPublic } from '../../lib/api'
+import { createTournament, getGames } from '../../lib/api'
 import { useAsync } from '../../hooks/useAsync'
 import { Alert, Badge, Button, Field, Input, PageHead, Select, Spinner, Textarea } from '../../components/ui'
-import { compressImage } from '../../lib/auth'
 import { cn, errorMessage, formatDateTime, formatINR, gameTone, minStartTime } from '../../lib/utils'
 
 const defaultRules = `1. Join the room with the exact in-game name and UID you registered.
@@ -27,7 +24,7 @@ const defaultRules = `1. Join the room with the exact in-game name and UID you r
 3. Teaming, hacking, modified clients, emulators (where prohibited) and abusive behaviour lead to disqualification without refund.
 4. The match must start on time. Late players may not be accommodated.
 5. The organiser submits the winner screenshot and full-match recording. An independent scam checker verifies the result.
-6. If the result is not approved within 1 hour of the start time, the match is cancelled and every entry fee is refunded automatically.
+6. If the result is not approved within 6 hours of the start time, the match is cancelled and every entry fee is refunded automatically.
 7. Admin decisions on cheating and disputes are final.`
 
 export function CreateTournament() {
@@ -45,8 +42,6 @@ export function CreateTournament() {
   const [start, setStart] = useState(minStartTime(60))
   const [rules, setRules] = useState(defaultRules)
   const [custom, setCustom] = useState('')
-  const [bannerUrl, setBannerUrl] = useState<string | null>(null)
-  const [bannerBusy, setBannerBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -73,19 +68,6 @@ export function CreateTournament() {
   const tooSoon = !startDate || startDate.getTime() < Date.now() + 9.5 * 60_000
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
 
-  const pickBanner = async (file: File | null) => {
-    if (!file || !profile) return
-    setBannerBusy(true)
-    try {
-      const img = await compressImage(file, 1400, 0.82)
-      setBannerUrl(await uploadPublic('banners', img, profile.id))
-      success('Banner uploaded.')
-    } catch (err) {
-      toast(errorMessage(err), 'error')
-    } finally {
-      setBannerBusy(false)
-    }
-  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -108,7 +90,7 @@ export function CreateTournament() {
         totalSlots: slotsNum,
         entryFee: feeNum,
         startTime: startDate.toISOString(),
-        bannerUrl,
+        bannerUrl: game.banner_url ?? null,
         rules,
         customRules: custom.trim() || null,
       })
@@ -197,14 +179,14 @@ export function CreateTournament() {
 
           <section className="card">
             <div className="card-head">
-              <h2><ImagePlus size={17} /> Banner & rules</h2>
-              <Badge tone="muted">Optional banner</Badge>
+              <h2><Trophy size={17} /> Banner & rules</h2>
+              <Badge tone="muted">Auto banner</Badge>
             </div>
             <div className="form">
               <div className="banner-upload">
                 <div className={cn('banner-preview', `tone-${gameTone(game)}`)}>
-                  {bannerUrl ? (
-                    <img src={bannerUrl} alt="Banner preview" />
+                  {game?.banner_url ? (
+                    <img src={game.banner_url} alt="Banner preview" />
                   ) : (
                     <>
                       <span className="banner-orb" />
@@ -214,27 +196,19 @@ export function CreateTournament() {
                   )}
                 </div>
                 <div className="banner-upload-side">
-                  <label className="file-drop compact">
-                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => pickBanner(e.target.files?.[0] ?? null)} />
-                    <ImagePlus size={18} />
-                    <span>{bannerBusy ? 'Uploading…' : bannerUrl ? 'Replace banner' : 'Upload banner'}</span>
-                  </label>
-                  {bannerUrl && (
-                    <button type="button" className="text-link" onClick={() => setBannerUrl(null)}>Remove banner</button>
-                  )}
-                  <small className="muted-note">Wide image works best (16:9). If skipped, a styled game card is used.</small>
+                  <small className="muted-note">Banner game ke hisab se automatically lagega (admin panel se set).</small>
                 </div>
               </div>
 
               <Field label="Default rules" hint="Players can read these before joining">
-                <Textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={10} />
+                <Textarea value={rules} onChange={(e) => setRules(e.target.value)} rows={8} />
               </Field>
               <Field label="Extra custom rules (optional)" hint="Appended as organiser-specific rules">
                 <Textarea
                   value={custom}
                   onChange={(e) => setCustom(e.target.value)}
-                  rows={4}
-                  placeholder="e.g. Only mobile players. No emulator. Revive not allowed after zone 3."
+                  rows={3}
+                  placeholder="e.g. Only mobile players. No emulator."
                 />
               </Field>
             </div>
@@ -246,7 +220,7 @@ export function CreateTournament() {
             <div className="card-head"><h2>Publish summary</h2><Badge tone="brand">Live preview</Badge></div>
             <div className="publish-card">
               <div className={cn('publish-banner', `tone-${gameTone(game)}`)}>
-                {bannerUrl && <img src={bannerUrl} alt="" />}
+                {game?.banner_url && <img src={game.banner_url} alt="" />}
                 <span>{game?.name ?? 'Select a game'}</span>
                 <b>{title || 'Tournament name'}</b>
                 <small>{mode || 'Mode'} · {teamType || 'Team type'}</small>

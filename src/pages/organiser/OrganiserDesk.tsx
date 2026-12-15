@@ -69,8 +69,8 @@ export function OrganiserDesk() {
           A strike is added for cancelling or having proof rejected. Three strikes remove organiser access and deduct 30 points.
         </Alert>
       )}
-      <Alert tone="info" title="The 1-hour rule is automatic">
-        Results must be submitted and approved within 1 hour of the start time. If not, the match is cancelled and all
+      <Alert tone="info" title="The 6-hour rule is automatic">
+        Results must be submitted and approved within 6 hours of the start time. If not, the match is cancelled and all
         entry fees are refunded automatically — even if you forgot.
       </Alert>
 
@@ -130,7 +130,7 @@ export function OrganiserDesk() {
                           ? `Result rejected — ${t.rejection_reason ?? 'see details'}`
                           : t.result_submitted_at
                             ? `Submitted ${formatDateTime(t.result_submitted_at)} · waiting for checker`
-                            : 'Submit winner + full recording before the 1-hour limit'}
+                            : 'Submit winner + full recording before the 6-hour limit'}
                       </small>
                     </div>
                     <ArrowRight size={16} />
@@ -147,7 +147,7 @@ export function OrganiserDesk() {
             <div className="organiser-steps">
               <div><span>1</span><b>Before start</b><small>Enter room ID & password. Players see them 5 minutes before start.</small></div>
               <div><span>2</span><b>At start</b><small>Match must begin on time. Delays are not allowed.</small></div>
-              <div><span>3</span><b>After match</b><small>Submit winner, winner screenshot and full recording within 1 hour.</small></div>
+              <div><span>3</span><b>After match</b><small>Submit winner, winner screenshot and full recording within 6 hours.</small></div>
               <div><span>4</span><b>Verification</b><small>An independent checker approves. You cannot approve your own result.</small></div>
             </div>
           </section>

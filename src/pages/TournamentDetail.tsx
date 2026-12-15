@@ -436,7 +436,7 @@ export function TournamentDetail() {
             </div>
             <div className="rule-chips">
               <span><ShieldCheck size={13} /> Independent checker approval</span>
-              <span><Clock size={13} /> Result within 1 hour</span>
+              <span><Clock size={13} /> Result within 6 hours</span>
               <span><Wallet size={13} /> Auto refund on cancel</span>
             </div>
           </section>
@@ -526,7 +526,7 @@ export function TournamentDetail() {
                 <span /><div><b>Match starts</b><small>{formatDateTime(tournament.start_time)}</small></div>
               </div>
               <div className={cn('tl-item', tournament.result_submitted_at && 'done')}>
-                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : 'Within 1 hour of start'}</small></div>
+                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : 'Within 6 hours of start'}</small></div>
               </div>
               <div className={cn('tl-item', tournament.verified_at && 'done')}>
                 <span /><div><b>Checker approved</b><small>{tournament.verified_at ? formatDateTime(tournament.verified_at) : 'Independent verification'}</small></div>
@@ -754,7 +754,7 @@ export function TournamentDetail() {
         open={resultOpen}
         onClose={() => setResultOpen(false)}
         title="Submit winner & proof"
-        sub="A scam checker will verify this. The 1-hour window is strict."
+        sub="A scam checker will verify this. The 6-hour window is strict."
         size="lg"
         footer={
           <>
