@@ -1,0 +1,417 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  Ban,
+  Check,
+  ChevronRight,
+  CircleDollarSign,
+  Gamepad2,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldX,
+  Store,
+  Trash2,
+  UserCog,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
+import {
+  adminAddWanted,
+  adminAdjustBalance,
+  adminBanUser,
+  adminGetWanted,
+  adminRemoveWanted,
+  adminSearchUsers,
+  adminSetRole,
+  adminUserDetail,
+} from '../../lib/api'
+import type { AdminUserRow } from '../../lib/api'
+import { useAsync } from '../../hooks/useAsync'
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Empty,
+  Field,
+  Input,
+  Modal,
+  PageHead,
+  Select,
+  Spinner,
+} from '../../components/ui'
+import { TxnRow } from '../../components/TxnRow'
+import { banLabel, errorMessage, formatDate, formatINR, isBanned } from '../../lib/utils'
+
+export function AdminUsers() {
+  const { profile: me } = useAuth()
+  const { toast, success } = useToast()
+  const [search, setSearch] = useState('')
+  const [term, setTerm] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const [adjustAmount, setAdjustAmount] = useState('')
+  const [adjustNote, setAdjustNote] = useState('')
+  const [banDuration, setBanDuration] = useState<'24h' | '7d' | '1m' | '1y' | 'permanent' | 'lift'>('24h')
+  const [banReason, setBanReason] = useState('')
+  const [wantedReason, setWantedReason] = useState('')
+
+  const { data: rows, loading, error, reload } = useAsync(() => adminSearchUsers(term), [term])
+  const wanted = useAsync(() => adminGetWanted(), [])
+  const detail = useAsync(async () => (selectedId ? adminUserDetail(selectedId) : null), [selectedId])
+
+  const wantedMap = useMemo(
+    () => new Map((wanted.data ?? []).map((w) => [w.user_id, w])),
+    [wanted.data],
+  )
+
+  useEffect(() => {
+    setAdjustAmount('')
+    setAdjustNote('')
+    setBanReason('')
+    setWantedReason('')
+    setBanDuration('24h')
+  }, [selectedId])
+
+  const refreshAll = async () => {
+    await Promise.all([reload(), detail.reload(), wanted.reload()])
+  }
+
+  const run = async (key: string, fn: () => Promise<unknown>, message: string) => {
+    setBusy(key)
+    try {
+      await fn()
+      success(message)
+      await refreshAll()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const user = detail.data?.profile
+  const wallet = detail.data?.wallet
+  const isSelf = user?.id === me?.id
+  const onWanted = user ? wantedMap.has(user.id) : false
+
+  return (
+    <div className="stack">
+      <PageHead
+        title="Users & roles"
+        sub="Search every account, manage roles, balances, restrictions and the wanted list."
+        right={<Badge tone="info"><Users size={12} /> {rows?.length ?? 0} shown</Badge>}
+      />
+
+      <div className="admin-search">
+        <form
+          className="search-wrap"
+          onSubmit={(e) => {
+            e.preventDefault()
+            setTerm(search.trim())
+          }}
+        >
+          <Search size={17} />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search username, name, email or phone…"
+            aria-label="Search users"
+          />
+          <button type="submit" className="btn btn-primary btn-sm">Search</button>
+        </form>
+        {term && <button className="text-link" onClick={() => { setTerm(''); setSearch('') }}>Clear search</button>}
+      </div>
+
+      {error && <Alert tone="danger" title="User search failed">{error}</Alert>}
+
+      <div className="admin-users-layout">
+        <section className="card admin-user-list">
+          <div className="card-head"><h2>Accounts</h2><span className="muted-note">Newest first</span></div>
+          {loading ? (
+            <Spinner label="Searching accounts" />
+          ) : !rows || rows.length === 0 ? (
+            <Empty icon={Users} title="No accounts found" text="Try a different username, phone, email or name." />
+          ) : (
+            <div className="user-rows">
+              {rows.map((row: AdminUserRow) => {
+                const p = row.profile
+                const banned = isBanned(p.banned_until, p.is_banned)
+                return (
+                  <button
+                    key={p.id}
+                    className={`user-row ${selectedId === p.id ? 'active' : ''}`}
+                    onClick={() => setSelectedId(p.id)}
+                  >
+                    <Avatar name={p.username} url={p.avatar_url} size={38} />
+                    <div className="user-row-main">
+                      <b>@{p.username}</b>
+                      <small>{p.full_name || p.email} · {p.phone}</small>
+                      <span className="user-tags">
+                        {p.is_admin && <Badge tone="brand">Admin</Badge>}
+                        {p.can_organise && <Badge tone="gold">Organiser</Badge>}
+                        {p.can_check && <Badge tone="success">Checker</Badge>}
+                        {banned && <Badge tone="danger">Banned</Badge>}
+                        {wantedMap.has(p.id) && <Badge tone="warn">Wanted</Badge>}
+                      </span>
+                    </div>
+                    <div className="user-row-money">
+                      <b>{formatINR(row.balance)}</b>
+                      <small>{row.joined} joins</small>
+                    </div>
+                    <ChevronRight size={16} />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="admin-user-side">
+          <section className="card">
+            <div className="card-head"><h2><ShieldAlert size={17} /> Wanted list</h2><Badge tone="warn">{wanted.data?.length ?? 0}</Badge></div>
+            {wanted.data?.length ? (
+              <div className="mini-wanted">
+                {wanted.data.slice(0, 5).map((w) => (
+                  <div key={w.user_id}>
+                    <span><Ban size={13} /> @{w.username ?? w.user_id.slice(0, 6)}</span>
+                    <small>{w.reason}</small>
+                  </div>
+                ))}
+                <Link to="/admin/wanted" className="text-link">Open wanted list</Link>
+              </div>
+            ) : (
+              <p className="small-copy">No flagged accounts. Add repeat fake-UTR or proof abusers from a user profile.</p>
+            )}
+          </section>
+          <section className="card">
+            <div className="card-head"><h2><UserCog size={17} /> Role policy</h2></div>
+            <ul className="side-list">
+              <li><span>Organiser</span><b>Admin grant</b></li>
+              <li><span>Checker</span><b>Admin grant</b></li>
+              <li><span>Admin</span><b>Password gate</b></li>
+              <li><span>3 strikes</span><b>Auto revoke</b></li>
+            </ul>
+            <p className="small-copy">You can grant or remove roles at any time. The user still has to switch the workspace on in Settings.</p>
+          </section>
+        </aside>
+      </div>
+
+      <Modal
+        open={Boolean(selectedId)}
+        onClose={() => setSelectedId(null)}
+        title={user ? `@${user.username}` : 'User detail'}
+        sub={user ? `${user.full_name || 'No name'} · joined ${formatDate(user.created_at)}` : 'Loading account…'}
+        size="lg"
+      >
+        {detail.loading || !user || !wallet ? (
+          <Spinner label="Loading server-side detail" />
+        ) : (
+          <div className="user-detail">
+            <div className="user-detail-top">
+              <Avatar name={user.username} url={user.avatar_url} size={58} />
+              <div>
+                <h3>@{user.username}</h3>
+                <p>{user.email} · {user.phone}</p>
+                <div className="profile-badges">
+                  <Badge tone="info">{user.points} points</Badge>
+                  <Badge tone={user.strikes ? 'warn' : 'muted'}>{user.strikes} strikes</Badge>
+                  {user.is_admin && <Badge tone="brand">Admin</Badge>}
+                  {user.can_organise && <Badge tone="gold">Organiser</Badge>}
+                  {user.can_check && <Badge tone="success">Checker</Badge>}
+                  {isBanned(user.banned_until, user.is_banned) && (
+                    <Badge tone="danger">Banned · {banLabel(user.banned_until)}</Badge>
+                  )}
+                </div>
+              </div>
+              <div className="user-detail-money">
+                <span>Available</span>
+                <b>{formatINR(wallet.balance)}</b>
+                <small>Locked {formatINR(wallet.locked)}</small>
+              </div>
+            </div>
+
+            <div className="user-stat-grid">
+              <div><span>Joined</span><b>{detail.data?.stats.tournaments_joined}</b></div>
+              <div><span>Organised</span><b>{detail.data?.stats.tournaments_organised}</b></div>
+              <div><span>Won</span><b>{detail.data?.stats.tournaments_won}</b></div>
+              <div><span>Checks done</span><b>{detail.data?.stats.checks_done}</b></div>
+              <div><span>Deposits</span><b>{formatINR(detail.data?.stats.deposits_total)}</b></div>
+              <div><span>Withdrawals</span><b>{formatINR(detail.data?.stats.withdrawals_total)}</b></div>
+            </div>
+
+            <div className="detail-section">
+              <h4><ShieldCheck size={15} /> Roles</h4>
+              <div className="role-manage">
+                {([
+                  { key: 'organiser' as const, label: 'Organiser', icon: Store, on: user.can_organise },
+                  { key: 'checker' as const, label: 'Scam checker', icon: ShieldCheck, on: user.can_check },
+                  { key: 'admin' as const, label: 'Admin', icon: UserCog, on: user.is_admin },
+                ]).map((role) => (
+                  <div className="role-manage-row" key={role.key}>
+                    <role.icon size={16} />
+                    <span>{role.label}</span>
+                    <Badge tone={role.on ? 'success' : 'muted'}>{role.on ? 'Granted' : 'Not granted'}</Badge>
+                    <Button
+                      size="sm"
+                      variant={role.on ? 'danger' : 'outline'}
+                      loading={busy === role.key}
+                      disabled={isSelf && role.on}
+                      onClick={() =>
+                        run(
+                          role.key,
+                          () => adminSetRole(user.id, role.key, !role.on),
+                          `${role.label} ${role.on ? 'removed' : 'granted'} for @${user.username}.`,
+                        )
+                      }
+                    >
+                      {role.on ? 'Remove' : 'Grant'}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="detail-two">
+              <div className="detail-section">
+                <h4><CircleDollarSign size={15} /> Adjust balance</h4>
+                <div className="form">
+                  <Field label="Amount" hint="Positive adds, negative deducts. Max ₹100,000.">
+                    <Input type="number" value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} placeholder="e.g. 100 or -50" />
+                  </Field>
+                  <Field label="Reason">
+                    <Input value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} placeholder="e.g. refund for cancelled match" maxLength={200} />
+                  </Field>
+                  <Button
+                    size="sm"
+                    icon={Check}
+                    loading={busy === 'adjust'}
+                    disabled={isSelf}
+                    onClick={() =>
+                      run(
+                        'adjust',
+                        () => adminAdjustBalance(user.id, Number(adjustAmount), adjustNote.trim()),
+                        'Balance adjusted and logged.',
+                      )
+                    }
+                  >
+                    Apply adjustment
+                  </Button>
+                  {isSelf && <p className="small-copy">You cannot adjust your own wallet.</p>}
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h4><Ban size={15} /> Restriction</h4>
+                <div className="form">
+                  <Field label="Duration">
+                    <Select value={banDuration} onChange={(e) => setBanDuration(e.target.value as typeof banDuration)}>
+                      <option value="24h">24 hours</option>
+                      <option value="7d">7 days</option>
+                      <option value="1m">1 month</option>
+                      <option value="1y">1 year</option>
+                      <option value="permanent">Permanent</option>
+                      <option value="lift">Lift existing ban</option>
+                    </Select>
+                  </Field>
+                  {banDuration !== 'lift' && (
+                    <Field label="Reason">
+                      <Input value={banReason} onChange={(e) => setBanReason(e.target.value)} placeholder="Reason shown to the user" maxLength={200} />
+                    </Field>
+                  )}
+                  <Button
+                    size="sm"
+                    variant={banDuration === 'lift' ? 'outline' : 'danger'}
+                    icon={banDuration === 'lift' ? Check : Ban}
+                    loading={busy === 'ban'}
+                    disabled={isSelf}
+                    onClick={() =>
+                      run(
+                        'ban',
+                        () => adminBanUser(user.id, banDuration, banDuration === 'lift' ? 'lift' : banReason.trim()),
+                        banDuration === 'lift' ? 'Restriction lifted.' : 'User restricted and notified.',
+                      )
+                    }
+                  >
+                    {banDuration === 'lift' ? 'Lift ban' : 'Apply ban'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="detail-section">
+              <h4><ShieldX size={15} /> Wanted list</h4>
+              {onWanted ? (
+                <div className="wanted-current">
+                  <div>
+                    <b>Flagged account</b>
+                    <span>{wantedMap.get(user.id)?.reason}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={Trash2}
+                    loading={busy === 'wanted'}
+                    onClick={() => run('wanted', () => adminRemoveWanted(user.id), 'Removed from wanted list.')}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              ) : (
+                <div className="wanted-add">
+                  <Input value={wantedReason} onChange={(e) => setWantedReason(e.target.value)} placeholder="Reason (fake UTR, fake proof, abuse…)" maxLength={200} />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={ShieldAlert}
+                    loading={busy === 'wanted'}
+                    onClick={() => run('wanted', () => adminAddWanted(user.id, wantedReason.trim()), 'Added to wanted list.')}
+                  >
+                    Flag account
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="detail-section">
+              <h4><Wallet size={15} /> Recent wallet movements</h4>
+              {detail.data?.transactions.length ? (
+                <div className="txn-list compact">
+                  {detail.data.transactions.slice(0, 12).map((tx) => <TxnRow key={tx.id} txn={tx} />)}
+                </div>
+              ) : (
+                <p className="small-copy">No wallet movements yet.</p>
+              )}
+              <Link to="/admin/audit" className="text-link">Full audit trail</Link>
+            </div>
+
+            <div className="detail-section">
+              <h4><Gamepad2 size={15} /> Tournaments</h4>
+              {detail.data?.tournaments.length ? (
+                <div className="mini-tournaments">
+                  {detail.data.tournaments.slice(0, 8).map((t) => (
+                    <Link key={t.id} to={`/app/tournaments/${t.id}`}>
+                      <span>{t.title}</span>
+                      <Badge tone="muted">{t.status.replace('_', ' ')}</Badge>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="small-copy">No tournaments joined or organised.</p>
+              )}
+            </div>
+
+            <div className="modal-actions-end">
+              <Button variant="ghost" onClick={() => setSelectedId(null)}><X size={15} /> Close</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  )
+}

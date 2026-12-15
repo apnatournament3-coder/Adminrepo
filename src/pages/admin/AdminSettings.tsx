@@ -1,0 +1,459 @@
+import { useEffect, useState } from 'react'
+import {
+  AlertTriangle,
+  Coins,
+  ImagePlus,
+  Landmark,
+  Megaphone,
+  Percent,
+  Save,
+  Settings2,
+  ShieldCheck,
+  Smartphone,
+  Wrench,
+} from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
+import { adminSendAnnouncement, adminToggleMaintenance, adminUpdateSettings, uploadPublic } from '../../lib/api'
+import { compressImage } from '../../lib/auth'
+import { privacyPolicy, terms } from '../../lib/legal'
+import {
+  Alert,
+  Badge,
+  Button,
+  Field,
+  Input,
+  Modal,
+  PageHead,
+  Switch,
+  Textarea,
+} from '../../components/ui'
+import { errorMessage, formatINR } from '../../lib/utils'
+
+interface FormState {
+  upi_id: string
+  upi_name: string
+  upi_qr_url: string
+  winner_share: string
+  organiser_share: string
+  checker_share: string
+  admin_share: string
+  min_deposit: string
+  min_withdrawal: string
+  razorpay_enabled: boolean
+  razorpay_key_id: string
+  stripe_enabled: boolean
+  stripe_pk: string
+  support_email: string
+  announcement: string
+  app_version: string
+  maintenance_message: string
+  privacy_policy: string
+  terms: string
+}
+
+const blank: FormState = {
+  upi_id: '',
+  upi_name: '',
+  upi_qr_url: '',
+  winner_share: '40',
+  organiser_share: '20',
+  checker_share: '20',
+  admin_share: '20',
+  min_deposit: '10',
+  min_withdrawal: '100',
+  razorpay_enabled: false,
+  razorpay_key_id: '',
+  stripe_enabled: false,
+  stripe_pk: '',
+  support_email: '',
+  announcement: '',
+  app_version: '1.0.0',
+  maintenance_message: '',
+  privacy_policy: privacyPolicy,
+  terms,
+}
+
+export function AdminSettings() {
+  const { profile, settings, refreshSettings } = useAuth()
+  const { toast, success } = useToast()
+  const [form, setForm] = useState<FormState>(blank)
+  const [busy, setBusy] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [maintenanceOpen, setMaintenanceOpen] = useState(false)
+  const [announceOpen, setAnnounceOpen] = useState(false)
+  const [annTitle, setAnnTitle] = useState('')
+  const [annBody, setAnnBody] = useState('')
+  const [annLink, setAnnLink] = useState('/app/tournaments')
+  const [annBusy, setAnnBusy] = useState(false)
+
+  useEffect(() => {
+    if (!settings) return
+    setForm({
+      upi_id: settings.upi_id ?? '',
+      upi_name: settings.upi_name ?? '',
+      upi_qr_url: settings.upi_qr_url ?? '',
+      winner_share: String(settings.winner_share),
+      organiser_share: String(settings.organiser_share),
+      checker_share: String(settings.checker_share),
+      admin_share: String(settings.admin_share),
+      min_deposit: String(settings.min_deposit),
+      min_withdrawal: String(settings.min_withdrawal),
+      razorpay_enabled: settings.razorpay_enabled,
+      razorpay_key_id: settings.razorpay_key_id ?? '',
+      stripe_enabled: settings.stripe_enabled,
+      stripe_pk: settings.stripe_pk ?? '',
+      support_email: settings.support_email ?? '',
+      announcement: settings.announcement ?? '',
+      app_version: settings.app_version ?? '1.0.0',
+      maintenance_message: settings.maintenance_message ?? '',
+      privacy_policy: settings.privacy_policy || privacyPolicy,
+      terms: settings.terms || terms,
+    })
+  }, [settings])
+
+  const shares = ['winner_share', 'organiser_share', 'checker_share', 'admin_share'].reduce(
+    (sum, key) => sum + (Number(form[key as keyof FormState]) || 0),
+    0,
+  )
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (shares !== 100) return toast(`Prize shares add up to ${shares}%. They must total 100%.`, 'error')
+    if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(form.upi_id.trim())) return toast('Enter a valid admin UPI ID.', 'error')
+    setBusy(true)
+    try {
+      await adminUpdateSettings({
+        upi_id: form.upi_id.trim(),
+        upi_name: form.upi_name.trim(),
+        upi_qr_url: form.upi_qr_url,
+        winner_share: Number(form.winner_share),
+        organiser_share: Number(form.organiser_share),
+        checker_share: Number(form.checker_share),
+        admin_share: Number(form.admin_share),
+        min_deposit: Number(form.min_deposit),
+        min_withdrawal: Number(form.min_withdrawal),
+        razorpay_enabled: form.razorpay_enabled,
+        razorpay_key_id: form.razorpay_key_id,
+        stripe_enabled: form.stripe_enabled,
+        stripe_pk: form.stripe_pk,
+        support_email: form.support_email,
+        announcement: form.announcement,
+        app_version: form.app_version,
+        maintenance_message: form.maintenance_message,
+        privacy_policy: form.privacy_policy,
+        terms: form.terms,
+      })
+      await refreshSettings()
+      success('Platform settings saved.')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const uploadQr = async (file: File | null) => {
+    if (!file || !profile) return
+    setUploading(true)
+    try {
+      const img = await compressImage(file, 900, 0.9)
+      const url = await uploadPublic('banners', img, profile.id)
+      setForm((prev) => ({ ...prev, upi_qr_url: url }))
+      success('UPI QR uploaded. Save settings to publish it.')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const toggleMaintenance = async () => {
+    if (!settings) return
+    const next = !settings.maintenance_mode
+    setBusy(true)
+    try {
+      await adminToggleMaintenance(next)
+      await refreshSettings()
+      success(next ? 'Maintenance mode on. Active tournaments were cancelled and refunded.' : 'Maintenance mode off. Platform is live.')
+      setMaintenanceOpen(false)
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const announce = async () => {
+    if (annTitle.trim().length < 3 || annBody.trim().length < 3) return toast('Add a title and message.', 'error')
+    setAnnBusy(true)
+    try {
+      await adminSendAnnouncement(annTitle.trim(), annBody.trim(), annLink.trim() || null)
+      success('Announcement sent to every active account.')
+      setAnnounceOpen(false)
+      setAnnTitle('')
+      setAnnBody('')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setAnnBusy(false)
+    }
+  }
+
+  const update = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+    setForm((prev) => ({ ...prev, [key]: value }))
+
+  return (
+    <div className="stack">
+      <PageHead
+        title="Platform settings"
+        sub="UPI, prize split, payment limits, gateways, maintenance and legal text."
+        right={<Badge tone={settings?.maintenance_mode ? 'danger' : 'success'} dot>{settings?.maintenance_mode ? 'Maintenance' : 'Live'}</Badge>}
+      />
+
+      {settings?.maintenance_mode && (
+        <Alert tone="danger" title="Maintenance mode is ON">
+          Players cannot join or create tournaments. Turn it off below when the platform is ready.
+        </Alert>
+      )}
+
+      <form onSubmit={save} className="settings-admin-layout">
+        <div className="settings-admin-main">
+          <section className="card">
+            <div className="card-head"><h2><Smartphone size={17} /> Admin UPI</h2><Badge tone="info">Manual deposits</Badge></div>
+            <div className="form">
+              <div className="form-two">
+                <Field label="UPI ID">
+                  <Input value={form.upi_id} onChange={(e) => update('upi_id', e.target.value)} placeholder="apkatournament@upi" autoCapitalize="none" />
+                </Field>
+                <Field label="Payee name">
+                  <Input value={form.upi_name} onChange={(e) => update('upi_name', e.target.value)} placeholder="Apka Tournament" />
+                </Field>
+              </div>
+              <div className="qr-upload-row">
+                <div className="qr-admin-preview">
+                  {form.upi_qr_url ? <img src={form.upi_qr_url} alt="UPI QR" /> : <span>No QR uploaded</span>}
+                </div>
+                <div className="qr-upload-side">
+                  <label className="file-drop compact">
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => uploadQr(e.target.files?.[0] ?? null)} />
+                    <ImagePlus size={18} />
+                    <span>{uploading ? 'Uploading…' : form.upi_qr_url ? 'Replace QR' : 'Upload UPI QR'}</span>
+                  </label>
+                  {form.upi_qr_url && (
+                    <button type="button" className="text-link" onClick={() => update('upi_qr_url', '')}>Remove QR</button>
+                  )}
+                  <small className="muted-note">If no QR is uploaded, the wallet shows an auto-generated QR from the UPI ID.</small>
+                </div>
+              </div>
+              <div className="form-two">
+                <Field label="Minimum deposit (₹)">
+                  <Input type="number" min={1} value={form.min_deposit} onChange={(e) => update('min_deposit', e.target.value)} />
+                </Field>
+                <Field label="Minimum withdrawal (₹)">
+                  <Input type="number" min={1} value={form.min_withdrawal} onChange={(e) => update('min_withdrawal', e.target.value)} />
+                </Field>
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <h2><Percent size={17} /> Prize split</h2>
+              <Badge tone={shares === 100 ? 'success' : 'danger'}>Total {shares}%</Badge>
+            </div>
+            <p className="small-copy">Applied to the actual collected pool. All four shares must add up to exactly 100%.</p>
+            <div className="share-inputs">
+              {([
+                ['winner_share', 'Winner'],
+                ['organiser_share', 'Organiser'],
+                ['checker_share', 'Scam checker'],
+                ['admin_share', 'Admin / platform'],
+              ] as const).map(([key, label]) => (
+                <Field key={key} label={label}>
+                  <div className="percent-input">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={form[key]}
+                      onChange={(e) => update(key, e.target.value)}
+                    />
+                    <span>%</span>
+                  </div>
+                </Field>
+              ))}
+            </div>
+            <div className="split-preview-row winner">
+              <span>Example: ₹10 × 50 slots = ₹500</span>
+              <b>
+                winner {formatINR((500 * (Number(form.winner_share) || 0)) / 100)} · you {formatINR((500 * (Number(form.admin_share) || 0)) / 100)}
+              </b>
+            </div>
+            <div className="breakdown-note"><Coins size={13} /> A partially filled tournament uses the same percentages on the actual pool.</div>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2><Landmark size={17} /> Online gateways</h2><Badge tone="muted">Optional</Badge></div>
+            <p className="small-copy">
+              Manual UPI always works. Enable Razorpay or Stripe only when you have configured server-side verification in
+              Supabase. Public keys are safe to store here; secret keys belong in Supabase secrets.
+            </p>
+            <div className="gateway-row">
+              <div>
+                <b>Razorpay</b>
+                <small>UPI, cards and netbanking for Indian users</small>
+              </div>
+              <Switch checked={form.razorpay_enabled} onChange={(v) => update('razorpay_enabled', v)} label="Razorpay enabled" />
+            </div>
+            {form.razorpay_enabled && (
+              <Field label="Razorpay key ID"><Input value={form.razorpay_key_id} onChange={(e) => update('razorpay_key_id', e.target.value)} placeholder="rzp_live_…" /></Field>
+            )}
+            <div className="gateway-row">
+              <div>
+                <b>Stripe</b>
+                <small>International cards (where permitted)</small>
+              </div>
+              <Switch checked={form.stripe_enabled} onChange={(v) => update('stripe_enabled', v)} label="Stripe enabled" />
+            </div>
+            {form.stripe_enabled && (
+              <Field label="Stripe publishable key"><Input value={form.stripe_pk} onChange={(e) => update('stripe_pk', e.target.value)} placeholder="pk_live_…" /></Field>
+            )}
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2><Megaphone size={17} /> Announcement & support</h2></div>
+            <div className="form">
+              <Field label="Dashboard announcement" hint="Shown at the top of every player dashboard">
+                <Textarea value={form.announcement} onChange={(e) => update('announcement', e.target.value)} rows={2} placeholder="e.g. Free Fire Friday cup at 9 PM — 50 slots" maxLength={400} />
+              </Field>
+              <div className="form-two">
+                <Field label="Support email"><Input type="email" value={form.support_email} onChange={(e) => update('support_email', e.target.value)} placeholder="support@apkatournament.com" /></Field>
+                <Field label="App version"><Input value={form.app_version} onChange={(e) => update('app_version', e.target.value)} placeholder="1.0.0" /></Field>
+              </div>
+              <Button type="button" size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnounceOpen(true)}>Send push announcement</Button>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2><ShieldCheck size={17} /> Legal text</h2><Badge tone="muted">Shown in app</Badge></div>
+            <div className="form">
+              <Field label="Privacy policy">
+                <Textarea value={form.privacy_policy} onChange={(e) => update('privacy_policy', e.target.value)} rows={8} />
+              </Field>
+              <Field label="Terms of use">
+                <Textarea value={form.terms} onChange={(e) => update('terms', e.target.value)} rows={8} />
+              </Field>
+            </div>
+          </section>
+        </div>
+
+        <aside className="settings-admin-side">
+          <section className="card sticky-card">
+            <div className="card-head"><h2><Save size={17} /> Save changes</h2></div>
+            <Button type="submit" block size="lg" loading={busy} icon={Save}>Save all settings</Button>
+            <div className="publish-note"><AlertTriangle size={13} /> Prize split and limits are validated on the server. Invalid values are rejected.</div>
+            <div className="current-split">
+              <div><span>Winner</span><b>{form.winner_share}%</b></div>
+              <div><span>Organiser</span><b>{form.organiser_share}%</b></div>
+              <div><span>Checker</span><b>{form.checker_share}%</b></div>
+              <div><span>Admin</span><b>{form.admin_share}%</b></div>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2><Wrench size={17} /> Maintenance mode</h2></div>
+            <p className="small-copy">
+              Turns off joins and tournament creation. Enabling it cancels every active tournament and refunds all entry
+              fees automatically.
+            </p>
+            <div className="maintenance-row">
+              <Badge tone={settings?.maintenance_mode ? 'danger' : 'success'} dot>
+                {settings?.maintenance_mode ? 'ON' : 'OFF'}
+              </Badge>
+              <Button
+                type="button"
+                size="sm"
+                variant={settings?.maintenance_mode ? 'success' : 'danger'}
+                onClick={() => setMaintenanceOpen(true)}
+              >
+                {settings?.maintenance_mode ? 'Turn off' : 'Turn on'}
+              </Button>
+            </div>
+            <Field label="Maintenance message">
+              <Textarea value={form.maintenance_message} onChange={(e) => update('maintenance_message', e.target.value)} rows={3} placeholder="We are upgrading the arena. Entries are refunded." maxLength={400} />
+            </Field>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2><Settings2 size={17} /> Platform state</h2></div>
+            <ul className="side-list">
+              <li><span>Mode</span><b>{settings?.maintenance_mode ? 'Maintenance' : 'Live'}</b></li>
+              <li><span>Min deposit</span><b>{formatINR(settings?.min_deposit)}</b></li>
+              <li><span>Min withdrawal</span><b>{formatINR(settings?.min_withdrawal)}</b></li>
+              <li><span>UPI</span><b>{settings?.upi_id || 'Not set'}</b></li>
+              <li><span>App version</span><b>{settings?.app_version ?? '1.0.0'}</b></li>
+            </ul>
+          </section>
+
+          <section className="card caution-card">
+            <ShieldCheck size={19} />
+            <div>
+              <b>Admin security</b>
+              <small>Hide this panel by turning admin access off in Settings. Only 3 admin password attempts are allowed per day.</small>
+            </div>
+          </section>
+        </aside>
+      </form>
+
+      <Modal
+        open={maintenanceOpen}
+        onClose={() => setMaintenanceOpen(false)}
+        title={settings?.maintenance_mode ? 'Turn off maintenance?' : 'Turn on maintenance?'}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setMaintenanceOpen(false)}>Cancel</Button>
+            <Button variant={settings?.maintenance_mode ? 'success' : 'danger'} loading={busy} onClick={toggleMaintenance}>
+              {settings?.maintenance_mode ? 'Go live' : 'Cancel active tournaments & refund'}
+            </Button>
+          </>
+        }
+      >
+        <div className="form">
+          {settings?.maintenance_mode ? (
+            <Alert tone="info" title="Platform will reopen">
+              Joins and tournament creation will be available again immediately.
+            </Alert>
+          ) : (
+            <Alert tone="danger" title="This cancels active tournaments">
+              Every tournament in upcoming, full or live status is cancelled. All entry fees are refunded to players&apos;
+              wallets automatically. Completed matches are untouched.
+            </Alert>
+          )}
+          <p className="modal-copy">The maintenance message currently set is:</p>
+          <blockquote>{form.maintenance_message || 'We are upgrading the arena. Entries are refunded.'}</blockquote>
+        </div>
+      </Modal>
+
+      <Modal
+        open={announceOpen}
+        onClose={() => setAnnounceOpen(false)}
+        title="Send announcement"
+        sub="Delivered as an in-app notification to every active account."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAnnounceOpen(false)}>Cancel</Button>
+            <Button icon={Megaphone} loading={annBusy} onClick={announce}>Send to all</Button>
+          </>
+        }
+      >
+        <div className="form">
+          <Field label="Title"><Input value={annTitle} onChange={(e) => setAnnTitle(e.target.value)} placeholder="Friday cup is live" maxLength={120} /></Field>
+          <Field label="Message"><Textarea value={annBody} onChange={(e) => setAnnBody(e.target.value)} rows={4} placeholder="Tell players what is new" maxLength={600} /></Field>
+          <Field label="Link (optional)" hint="In-app path such as /app/tournaments"><Input value={annLink} onChange={(e) => setAnnLink(e.target.value)} placeholder="/app/tournaments" /></Field>
+          <Alert tone="warn">Banned accounts are skipped. The broadcast is recorded in the audit log.</Alert>
+        </div>
+      </Modal>
+    </div>
+  )
+}

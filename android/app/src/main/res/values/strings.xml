@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Apka Tournament</string>
+    <string name="title_activity_main">Apka Tournament</string>
+    <string name="package_name">com.apkatournament.app</string>
+    <string name="custom_url_scheme">com.apkatournament.app</string>
+</resources>

@@ -1,0 +1,826 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle2,
+  Clipboard,
+  Clock,
+  Copy,
+  ExternalLink,
+  Flag,
+  Gamepad2,
+  ImageIcon,
+  Info,
+  Lock,
+  LockOpen,
+  Medal,
+  Percent,
+  PlayCircle,
+  Plus,
+  RefreshCw,
+  Share2,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+  Trophy,
+  Users,
+  Wallet,
+  XCircle,
+} from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
+import {
+  cancelTournament,
+  getParticipants,
+  getPayouts,
+  getRoomCredentials,
+  getTournament,
+  joinTournament,
+  mediaUrl,
+  submitCredentials,
+  submitTournamentResult,
+  uploadPrivate,
+  type RoomCredentials,
+} from '../lib/api'
+import { useAsync, useCountdown } from '../hooks/useAsync'
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Button,
+  Countdown,
+  CopyButton,
+  Empty,
+  Field,
+  Input,
+  Modal,
+  PageHead,
+  Progress,
+  Select,
+  Spinner,
+  StatusBadge,
+  Textarea,
+} from '../components/ui'
+import { cn, errorMessage, formatDateTime, formatINR, gameTone, isBanned, isHttpUrl, statusMeta } from '../lib/utils'
+import type { Participant, Payout, Tournament } from '../lib/types'
+import { compressImage } from '../lib/auth'
+
+export function TournamentDetail() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const { profile, wallet, settings, refreshWallet, setUnread } = useAuth()
+  const { toast, success } = useToast()
+
+  const [joinOpen, setJoinOpen] = useState(false)
+  const [ign, setIgn] = useState('')
+  const [uid, setUid] = useState('')
+  const [joinBusy, setJoinBusy] = useState(false)
+  const [joinError, setJoinError] = useState('')
+
+  const [credsOpen, setCredsOpen] = useState(false)
+  const [credForm, setCredForm] = useState(false)
+  const [roomId, setRoomId] = useState('')
+  const [roomPass, setRoomPass] = useState('')
+  const [credBusy, setCredBusy] = useState(false)
+
+  const [resultOpen, setResultOpen] = useState(false)
+  const [winnerId, setWinnerId] = useState('')
+  const [videoUrl, setVideoUrl] = useState('')
+  const [resultNote, setResultNote] = useState('')
+  const [proofFile, setProofFile] = useState<File | null>(null)
+  const [resultBusy, setResultBusy] = useState(false)
+
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelBusy, setCancelBusy] = useState(false)
+
+  const [revealTick, setRevealTick] = useState(0)
+  const [revealFetched, setRevealFetched] = useState(false)
+  const [proofUrl, setProofUrl] = useState<string | null>(null)
+  const popupShown = useRef(false)
+
+  const { data, loading, error, reload } = useAsync(async () => {
+    if (!id || !profile) return null
+    const t = await getTournament(id, profile.id)
+    if (!t) throw new Error('Tournament not found.')
+    let participants: Participant[] = []
+    let payouts: Payout[] = []
+    try {
+      participants = await getParticipants(id)
+    } catch {
+      /* not privileged */
+    }
+    try {
+      payouts = await getPayouts(id)
+    } catch {
+      /* not privileged */
+    }
+    return { t, participants, payouts }
+  }, [id, profile?.id])
+
+  const tournament = data?.t
+  const isOwner = tournament?.organiser_id === profile?.id
+  const checkerOn = Boolean(profile?.can_check && profile.check_on)
+  const adminOn = Boolean(profile?.is_admin && profile.admin_access)
+  const privileged = isOwner || checkerOn || adminOn
+  const joined = Boolean(tournament?.my_entry)
+  const banned = profile ? isBanned(profile.banned_until, profile.is_banned) : false
+
+  const secondsToStart = useCountdown(tournament?.start_time)
+  const started = secondsToStart <= 0
+  const revealAt = useMemo(
+    () => (tournament ? new Date(new Date(tournament.start_time).getTime() - 5 * 60_000).toISOString() : null),
+    [tournament?.start_time],
+  )
+
+  const creds = useAsync<RoomCredentials | null>(async () => {
+    if (!id || !joined) return null
+    try {
+      return await getRoomCredentials(id)
+    } catch {
+      return null
+    }
+  }, [id, joined, revealTick])
+
+  useEffect(() => {
+    if (joined && secondsToStart <= 300 && !revealFetched) {
+      setRevealFetched(true)
+      setRevealTick((v) => v + 1)
+    }
+  }, [joined, secondsToStart, revealFetched])
+
+  useEffect(() => {
+    if (!tournament?.proof_screenshot_url || !privileged) return
+    mediaUrl(tournament.proof_screenshot_url, 'proofs').then(setProofUrl).catch(() => setProofUrl(null))
+  }, [tournament?.proof_screenshot_url, privileged])
+
+  useEffect(() => {
+    if (
+      creds.data?.revealed &&
+      joined &&
+      secondsToStart <= 300 &&
+      secondsToStart > -1800 &&
+      !popupShown.current
+    ) {
+      const key = `room-seen-${id}`
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1')
+        setCredsOpen(true)
+      }
+      popupShown.current = true
+    }
+  }, [creds.data?.revealed, joined, secondsToStart, id])
+
+  if (loading) {
+    return (
+      <div className="stack">
+        <PageHead title="Tournament" sub="Loading match…" back="/app/tournaments" />
+        <Spinner label="Opening tournament" />
+      </div>
+    )
+  }
+
+  if (error || !tournament) {
+    return (
+      <div className="stack">
+        <PageHead title="Tournament" back="/app/tournaments" />
+        <Empty
+          icon={Trophy}
+          title="Tournament not available"
+          text={error || 'It may have been removed.'}
+          action={<Link to="/app/tournaments" className="btn btn-primary">Browse tournaments</Link>}
+        />
+      </div>
+    )
+  }
+
+  const tone = gameTone(tournament.game)
+  const pool = tournament.entry_fee * tournament.joined_count
+  const winnerShare = settings?.winner_share ?? 40
+  const orgShare = settings?.organiser_share ?? 20
+  const chkShare = settings?.checker_share ?? 20
+  const admShare = settings?.admin_share ?? 20
+  const winnerAmount = Math.round((pool * winnerShare) / 100)
+  const orgAmount = Math.round((pool * orgShare) / 100)
+  const chkAmount = Math.round((pool * chkShare) / 100)
+  const admAmount = Math.round((pool * admShare) / 100)
+  const canAfford = wallet.balance >= tournament.entry_fee
+  const joinOpenNow = tournament.status === 'upcoming' && !started && !joined && !banned && !settings?.maintenance_mode
+  const resultWindow = started && secondsToStart > -3600 && ['live', 'full', 'upcoming'].includes(tournament.status)
+  const credWindow = started && secondsToStart > -900 && ['upcoming', 'full', 'live'].includes(tournament.status)
+
+  const openJoin = () => {
+    setJoinError('')
+    setIgn('')
+    setUid('')
+    setJoinOpen(true)
+  }
+
+  const doJoin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setJoinError('')
+    if (ign.trim().length < 2) return setJoinError('Enter your in-game name.')
+    if (uid.trim().length < 4) return setJoinError('Enter your game UID.')
+    setJoinBusy(true)
+    try {
+      const res = await joinTournament(tournament.id, ign.trim(), uid.trim())
+      success(`Slot #${res.slot_no} is yours. Entry fee deducted.`)
+      await refreshWallet()
+      setJoinOpen(false)
+      await reload()
+    } catch (err) {
+      setJoinError(errorMessage(err))
+    } finally {
+      setJoinBusy(false)
+    }
+  }
+
+  const saveCredentials = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!roomId.trim() || !roomPass.trim()) return toast('Enter room ID and password.', 'error')
+    setCredBusy(true)
+    try {
+      await submitCredentials(tournament.id, roomId.trim(), roomPass.trim())
+      success('Room details saved. Players can see them 5 minutes before start.')
+      setCredForm(false)
+      await reload()
+      setRevealTick((v) => v + 1)
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setCredBusy(false)
+    }
+  }
+
+  const doSubmitResult = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!winnerId) return toast('Choose the winner.', 'error')
+    if (!isHttpUrl(videoUrl)) return toast('Paste a valid screen-recording link (https://).', 'error')
+    if (!proofFile) return toast('Upload the winner screenshot.', 'error')
+    if (!profile) return
+    setResultBusy(true)
+    try {
+      const compressed = await compressImage(proofFile)
+      const path = await uploadPrivate('proofs', compressed, profile.id, 'result-')
+      await submitTournamentResult({
+        tournamentId: tournament.id,
+        winnerUserId: winnerId,
+        videoUrl: videoUrl.trim(),
+        screenshotPath: path,
+        note: resultNote.trim(),
+      })
+      success('Result submitted. A scam checker will verify the proof.')
+      setResultOpen(false)
+      await reload()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setResultBusy(false)
+    }
+  }
+
+  const doCancel = async () => {
+    if (cancelReason.trim().length < 3) return toast('Give a cancellation reason.', 'error')
+    setCancelBusy(true)
+    try {
+      await cancelTournament(tournament.id, cancelReason.trim())
+      success('Tournament cancelled and all entry fees refunded.')
+      await refreshWallet()
+      setCancelOpen(false)
+      await reload()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setCancelBusy(false)
+    }
+  }
+
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: tournament.title, text: `Join ${tournament.title} on Apka Tournament`, url })
+      } else {
+        await navigator.clipboard.writeText(url)
+        success('Link copied.')
+      }
+    } catch {
+      /* cancelled */
+    }
+  }
+
+  const waLink = `https://wa.me/?text=${encodeURIComponent(`Join "${tournament.title}" on Apka Tournament — ${window.location.href}`)}`
+
+  return (
+    <div className="stack detail-page">
+      <div className="detail-topline">
+        <Link to="/app/tournaments" className="back-link"><ArrowLeft size={16} /> All tournaments</Link>
+        <div className="detail-actions">
+          <button className="icon-btn" onClick={share} aria-label="Share"><Share2 size={17} /></button>
+          {tournament.status === 'upcoming' && <a className="icon-btn" href={waLink} target="_blank" rel="noreferrer" aria-label="Share on WhatsApp"><ExternalLink size={17} /></a>}
+        </div>
+      </div>
+
+      <div className={cn('detail-hero', `tone-${tone}`)}>
+        {tournament.banner_url ? (
+          <img src={tournament.banner_url} alt="" className="detail-hero-img" />
+        ) : (
+          <>
+            <span className="detail-orb o1" />
+            <span className="detail-orb o2" />
+            <span className="detail-mark">{tournament.game?.name?.slice(0, 2).toUpperCase() ?? 'AT'}</span>
+          </>
+        )}
+        <div className="detail-hero-overlay">
+          <div className="detail-badges">
+            <Badge tone="dark">{tournament.game?.name}</Badge>
+            <StatusBadge status={tournament.status} />
+            {tournament.entry_fee === 0 && <Badge tone="success">FREE ENTRY</Badge>}
+          </div>
+          <h1>{tournament.title}</h1>
+          <div className="detail-sub">
+            <span><Gamepad2 size={15} /> {tournament.mode} · {tournament.team_type}</span>
+            <span><CalendarClock size={15} /> {formatDateTime(tournament.start_time)}</span>
+            <span><Users size={15} /> {tournament.joined_count}/{tournament.total_slots} slots</span>
+          </div>
+          <div className="detail-org">
+            <Avatar name={tournament.organiser?.username} size={26} />
+            <span>Hosted by <b>@{tournament.organiser?.username ?? 'organiser'}</b></span>
+          </div>
+        </div>
+      </div>
+
+      {tournament.status === 'cancelled' && (
+        <Alert tone="danger" title="Tournament cancelled">
+          {tournament.cancelled_reason ?? 'This match was cancelled.'} Entry fees are refunded automatically to participants.
+        </Alert>
+      )}
+      {tournament.status === 'disputed' && (
+        <Alert tone="danger" title="Result rejected — admin review">
+          {tournament.rejection_reason || 'The checker rejected the submitted proof.'} Admin will settle or refund this match.
+        </Alert>
+      )}
+      {tournament.status === 'awaiting_verification' && (
+        <Alert tone="warn" title="Result under review">
+          Winner and proof were submitted. A scam checker (who is not the organiser) must approve it before payouts.
+        </Alert>
+      )}
+      {banned && (
+        <Alert tone="danger" title="Account restricted">You cannot join tournaments while restricted. Appeal from Support.</Alert>
+      )}
+
+      <div className="detail-layout">
+        <div className="detail-main">
+          <section className="card">
+            <div className="card-head">
+              <h2>Match details</h2>
+              <StatusBadge status={tournament.status} />
+            </div>
+            <div className="info-grid">
+              <div className="info-tile"><small>Entry fee</small><b className={tournament.entry_fee === 0 ? 'green' : ''}>{tournament.entry_fee === 0 ? 'FREE' : formatINR(tournament.entry_fee)}</b></div>
+              <div className="info-tile"><small>Prize pool</small><b>{pool > 0 ? formatINR(pool) : '—'}</b></div>
+              <div className="info-tile"><small>Slots</small><b>{tournament.joined_count}<em>/{tournament.total_slots}</em></b></div>
+              <div className="info-tile"><small>Starts</small><b className="smaller">{formatDateTime(tournament.start_time)}</b></div>
+            </div>
+            <div className="detail-slots">
+              <div className="between">
+                <span>Slots filled</span>
+                <b>{Math.round((tournament.joined_count / tournament.total_slots) * 100)}%</b>
+              </div>
+              <Progress value={tournament.joined_count} total={tournament.total_slots} />
+              <small>{Math.max(0, tournament.total_slots - tournament.joined_count)} slots left · slot number is assigned randomly on join.</small>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <h2>Prize split</h2>
+              <Badge tone="info"><Percent size={12} /> from actual pool</Badge>
+            </div>
+            <div className="payout-grid">
+              <div className="payout-item winner">
+                <span><Trophy size={17} /> Winner</span>
+                <b>{winnerShare}%</b>
+                <strong>{pool > 0 ? formatINR(winnerAmount) : '—'}</strong>
+              </div>
+              <div className="payout-item">
+                <span><Users size={17} /> Organiser</span>
+                <b>{orgShare}%</b>
+                <strong>{pool > 0 ? formatINR(orgAmount) : '—'}</strong>
+              </div>
+              <div className="payout-item">
+                <span><ShieldCheck size={17} /> Scam checker</span>
+                <b>{chkShare}%</b>
+                <strong>{pool > 0 ? formatINR(chkAmount) : '—'}</strong>
+              </div>
+              <div className="payout-item">
+                <span><Sparkles size={17} /> Platform</span>
+                <b>{admShare}%</b>
+                <strong>{pool > 0 ? formatINR(admAmount) : '—'}</strong>
+              </div>
+            </div>
+            <div className="payout-note">
+              <Info size={14} />
+              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>. If fewer slots fill, the same percentages apply. Winner prize unlocks 24 hours after approval.
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2>Rules</h2></div>
+            <div className="rules-body">
+              <pre>{tournament.rules || 'Organiser has not added custom rules. Play fair and follow the room instructions.'}</pre>
+              {tournament.custom_rules && (
+                <>
+                  <h4>Custom organiser rules</h4>
+                  <pre>{tournament.custom_rules}</pre>
+                </>
+              )}
+            </div>
+            <div className="rule-chips">
+              <span><ShieldCheck size={13} /> Independent checker approval</span>
+              <span><Clock size={13} /> Result within 1 hour</span>
+              <span><Wallet size={13} /> Auto refund on cancel</span>
+            </div>
+          </section>
+
+          {privileged && data && data.participants.length > 0 && (
+            <section className="card">
+              <div className="card-head">
+                <h2>Joined players <span className="count-pill">{data.participants.length}</span></h2>
+                {isOwner && <Badge tone="muted">In-game IDs</Badge>}
+              </div>
+              <div className="player-list">
+                {data.participants.map((p) => (
+                  <div className="player-row" key={p.id}>
+                    <span className="slot-no">#{p.slot_no}</span>
+                    <Avatar name={p.username ?? p.ign} size={32} />
+                    <div className="player-main">
+                      <b>{p.ign}</b>
+                      <small>@{p.username ?? p.user_id.slice(0, 6)}</small>
+                    </div>
+                    <span className="player-uid">UID {p.game_uid}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {privileged && (tournament.proof_video_url || tournament.proof_screenshot_url) && (
+            <section className="card">
+              <div className="card-head"><h2>Submitted proof</h2><Badge tone="warn">Checker only</Badge></div>
+              <div className="proof-box">
+                {proofUrl ? (
+                  <a href={proofUrl} target="_blank" rel="noreferrer" className="proof-thumb">
+                    <img src={proofUrl} alt="Winner proof" />
+                    <span><ImageIcon size={15} /> Open screenshot</span>
+                  </a>
+                ) : (
+                  <div className="proof-thumb placeholder"><ImageIcon size={22} /><span>Screenshot</span></div>
+                )}
+                <div className="proof-info">
+                  <b>Winner: {tournament.winner?.username ?? '—'}</b>
+                  <span>Submitted {formatDateTime(tournament.result_submitted_at)}</span>
+                  {tournament.proof_video_url && (
+                    <a href={tournament.proof_video_url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                      <PlayCircle size={16} /> Open full recording
+                    </a>
+                  )}
+                  {tournament.result_note && <p>{tournament.result_note}</p>}
+                </div>
+              </div>
+              {(tournament.status === 'awaiting_verification' || tournament.status === 'disputed') && (checkerOn || adminOn) && !isOwner && (
+                <Link to={adminOn ? `/admin/tournaments?focus=${tournament.id}` : `/checker/review/${tournament.id}`} className="btn btn-primary btn-sm">
+                  <ShieldCheck size={16} /> Review & verify
+                </Link>
+              )}
+            </section>
+          )}
+
+          {data && data.payouts.length > 0 && (
+            <section className="card">
+              <div className="card-head"><h2>Payouts</h2><Badge tone="success">Credited</Badge></div>
+              <div className="payout-list">
+                {data.payouts.map((p) => (
+                  <div key={p.id} className="payout-row">
+                    <span className={`payout-role role-${p.role}`}>{p.role}</span>
+                    <b>@{p.username ?? '—'}</b>
+                    <span>{p.percent}%</span>
+                    <strong>{formatINR(p.amount)}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="card">
+            <div className="card-head"><h2>Match timeline</h2></div>
+            <div className="timeline">
+              <div className="tl-item done">
+                <span /><div><b>Tournament created</b><small>{formatDateTime(tournament.created_at)}</small></div>
+              </div>
+              <div className={cn('tl-item', (tournament.joined_count > 0 || started) && 'done')}>
+                <span /><div><b>Joining open</b><small>{tournament.joined_count} of {tournament.total_slots} slots filled</small></div>
+              </div>
+              <div className={cn('tl-item', started && 'done')}>
+                <span /><div><b>Room details unlock</b><small>5 minutes before start</small></div>
+              </div>
+              <div className={cn('tl-item', started && 'done')}>
+                <span /><div><b>Match starts</b><small>{formatDateTime(tournament.start_time)}</small></div>
+              </div>
+              <div className={cn('tl-item', tournament.result_submitted_at && 'done')}>
+                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : 'Within 1 hour of start'}</small></div>
+              </div>
+              <div className={cn('tl-item', tournament.verified_at && 'done')}>
+                <span /><div><b>Checker approved</b><small>{tournament.verified_at ? formatDateTime(tournament.verified_at) : 'Independent verification'}</small></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside className="detail-side">
+          {joined && tournament.my_entry ? (
+            <section className="card join-card joined">
+              <span className="join-icon"><Ticket size={22} /></span>
+              <h2>You&apos;re in</h2>
+              <p>Your random slot is confirmed. Be ready before the match starts.</p>
+              <div className="slot-badge"><small>Your slot</small><b>#{tournament.my_entry.slot_no}</b></div>
+              <div className="joined-meta">
+                <span>IGN <b>{tournament.my_entry.ign}</b></span>
+                <span>UID <b>{tournament.my_entry.game_uid}</b></span>
+              </div>
+              <Link to="/app/tournaments" className="btn btn-ghost btn-sm">Find another match</Link>
+            </section>
+          ) : (
+            <section className="card join-card">
+              <div className="join-price">
+                <small>Entry fee</small>
+                <b>{tournament.entry_fee === 0 ? 'FREE' : formatINR(tournament.entry_fee)}</b>
+              </div>
+              <div className="join-balance">
+                <span>Wallet</span>
+                <b>{formatINR(wallet.balance)}</b>
+              </div>
+              {tournament.status === 'upcoming' && !started && !banned ? (
+                <>
+                  {settings?.maintenance_mode && <Alert tone="warn">Joining is paused for maintenance.</Alert>}
+                  {!canAfford && tournament.entry_fee > 0 && (
+                    <Alert tone="warn" title="Balance low">Add money first to join this tournament.</Alert>
+                  )}
+                  <Button block size="lg" onClick={openJoin} disabled={!canAfford && tournament.entry_fee > 0} icon={Ticket}>
+                    {tournament.entry_fee === 0 ? 'Join free' : `Join for ${formatINR(tournament.entry_fee)}`}
+                  </Button>
+                  <Link to="/app/wallet?tab=deposit" className="btn btn-ghost btn-sm btn-block">
+                    <Plus size={15} /> Add money to wallet
+                  </Link>
+                </>
+              ) : (
+                <Button block disabled>
+                  {tournament.status === 'completed' ? 'Match completed' : tournament.status === 'cancelled' ? 'Cancelled' : tournament.status === 'full' ? 'Slots full' : 'Joining closed'}
+                </Button>
+              )}
+              <ul className="join-points">
+                <li><CheckCircle2 size={14} /> Random slot number</li>
+                <li><CheckCircle2 size={14} /> Room details 5 min before</li>
+                <li><CheckCircle2 size={14} /> Entry refunded if cancelled</li>
+              </ul>
+            </section>
+          )}
+
+          <section className="card room-card">
+            <div className="card-head">
+              <h2>Room details</h2>
+              {creds.data?.revealed ? <Badge tone="success" dot>Unlocked</Badge> : <Badge tone="muted"><Lock size={11} /> Locked</Badge>}
+            </div>
+            {joined ? (
+              creds.loading ? (
+                <p className="muted-note">Checking room details…</p>
+              ) : creds.data?.revealed && creds.data.room_id ? (
+                <div className="room-box">
+                  <div className="room-field">
+                    <span>Room ID</span>
+                    <b>{creds.data.room_id}</b>
+                    <CopyButton value={creds.data.room_id} />
+                  </div>
+                  <div className="room-field">
+                    <span>Password</span>
+                    <b>{creds.data.room_pass}</b>
+                    <CopyButton value={creds.data.room_pass ?? ''} />
+                  </div>
+                  <small>Do not share these details. Sharing can get you banned.</small>
+                </div>
+              ) : (
+                <div className="room-locked">
+                  <span><Lock size={22} /></span>
+                  <b>Unlocks 5 minutes before start</b>
+                  <Countdown target={revealAt} className="big-countdown" />
+                  <small>{formatDateTime(revealAt)}</small>
+                  {isOwner && !tournament.proof_screenshot_url && (
+                    <Button size="sm" variant="outline" onClick={() => setCredForm(true)}>Add room details</Button>
+                  )}
+                </div>
+              )
+            ) : (
+              <div className="room-locked">
+                <span><Lock size={22} /></span>
+                <b>Join to see room details</b>
+                <small>Only joined players can view the room ID and password.</small>
+              </div>
+            )}
+          </section>
+
+          {isOwner && (
+            <section className="card organiser-controls">
+              <div className="card-head"><h2>Organiser controls</h2><Badge tone="brand">Host</Badge></div>
+              <div className="oc-note">
+                <ShieldAlert size={14} /> You cannot verify your own result. An independent checker must approve.
+              </div>
+              <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!credWindow && started}>
+                <LockOpen size={15} /> {tournament.status === 'live' ? 'Update room details' : 'Add room details'}
+              </Button>
+              <Button size="sm" variant="outline" block onClick={() => setResultOpen(true)} disabled={!resultWindow}>
+                <Medal size={15} /> Submit winner & proof
+              </Button>
+              <Button size="sm" variant="danger" block onClick={() => setCancelOpen(true)} disabled={['completed', 'cancelled'].includes(tournament.status)}>
+                <XCircle size={15} /> Cancel & refund
+              </Button>
+              <small className="oc-hint">Cancelling adds a strike. 3 strikes suspend organiser tools.</small>
+            </section>
+          )}
+
+          {(adminOn || checkerOn) && !isOwner && ['awaiting_verification', 'disputed'].includes(tournament.status) && (
+            <Link to={adminOn ? '/admin/tournaments' : `/checker/review/${tournament.id}`} className="card checker-link">
+              <span><ShieldCheck size={22} /></span>
+              <div><b>Waiting for verification</b><small>Review proof as an independent checker</small></div>
+              <ExternalLink size={16} />
+            </Link>
+          )}
+
+          {tournament.status === 'completed' && tournament.winner && (
+            <section className="card winner-card">
+              <span className="winner-crown"><Trophy size={22} /></span>
+              <small>Winner</small>
+              <b>@{tournament.winner.username}</b>
+              <strong>{formatINR(tournament.payout_total ? (tournament.payout_total * winnerShare) / 100 : 0)}</strong>
+              <span className="muted-note">Prize held 24h before withdrawal</span>
+            </section>
+          )}
+
+          <section className="card support-card">
+            <LifeBuoyIcon />
+            <div>
+              <b>Something wrong?</b>
+              <small>Report fake proof, late room details or abusive behaviour.</small>
+            </div>
+            <Link to="/app/support" className="btn btn-ghost btn-sm">Report</Link>
+          </section>
+        </aside>
+      </div>
+
+      <Modal
+        open={joinOpen}
+        onClose={() => setJoinOpen(false)}
+        title="Confirm your slot"
+        sub={`${tournament.game?.name} · ${tournament.mode} · ${tournament.team_type}`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setJoinOpen(false)}>Cancel</Button>
+            <Button onClick={doJoin} loading={joinBusy}>{tournament.entry_fee === 0 ? 'Join free' : `Pay ${formatINR(tournament.entry_fee)} & join`}</Button>
+          </>
+        }
+      >
+        <form onSubmit={doJoin} className="form">
+          {joinError && <Alert tone="danger">{joinError}</Alert>}
+          <div className="fee-summary">
+            <div><span>Entry fee</span><b>{tournament.entry_fee === 0 ? 'FREE' : formatINR(tournament.entry_fee)}</b></div>
+            <div><span>Wallet available</span><b>{formatINR(wallet.balance)}</b></div>
+            <div><span>After joining</span><b>{formatINR(Math.max(0, wallet.balance - tournament.entry_fee))}</b></div>
+          </div>
+          <Field label="In-game name" hint="Exactly as it appears in the game">
+            <Input value={ign} onChange={(e) => setIgn(e.target.value)} placeholder="e.g. ShadowFF" maxLength={24} />
+          </Field>
+          <Field label="Game UID" hint="Used by the organiser to invite/verify you">
+            <Input value={uid} onChange={(e) => setUid(e.target.value)} placeholder="e.g. 1234567890" maxLength={32} />
+          </Field>
+          <Alert tone="info">
+            Your slot number is assigned randomly. The entry fee is deducted immediately and refunded automatically if the match is cancelled.
+          </Alert>
+        </form>
+      </Modal>
+
+      <Modal
+        open={credForm}
+        onClose={() => setCredForm(false)}
+        title="Room ID & password"
+        sub="Players see these 5 minutes before the start time."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCredForm(false)}>Cancel</Button>
+            <Button onClick={saveCredentials} loading={credBusy}>Save room details</Button>
+          </>
+        }
+      >
+        <form onSubmit={saveCredentials} className="form">
+          <Field label="Room ID">
+            <Input value={roomId} onChange={(e) => setRoomId(e.target.value)} placeholder="Room ID" maxLength={80} />
+          </Field>
+          <Field label="Room password">
+            <Input value={roomPass} onChange={(e) => setRoomPass(e.target.value)} placeholder="Password" maxLength={80} />
+          </Field>
+          <Alert tone="warn">Never share these details publicly. Leaked rooms can be cancelled.</Alert>
+        </form>
+      </Modal>
+
+      <Modal
+        open={credsOpen}
+        onClose={() => setCredsOpen(false)}
+        title="Room details unlocked"
+        sub={tournament.title}
+        footer={<Button onClick={() => setCredsOpen(false)}>Got it</Button>}
+      >
+        <div className="room-box">
+          <div className="room-field">
+            <span>Room ID</span>
+            <b>{creds.data?.room_id}</b>
+            <CopyButton value={creds.data?.room_id ?? ''} />
+          </div>
+          <div className="room-field">
+            <span>Password</span>
+            <b>{creds.data?.room_pass}</b>
+            <CopyButton value={creds.data?.room_pass ?? ''} />
+          </div>
+          <Alert tone="warn">Join the room on time. Sharing room details with anyone else can get you banned.</Alert>
+        </div>
+      </Modal>
+
+      <Modal
+        open={resultOpen}
+        onClose={() => setResultOpen(false)}
+        title="Submit winner & proof"
+        sub="A scam checker will verify this. The 1-hour window is strict."
+        size="lg"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setResultOpen(false)}>Cancel</Button>
+            <Button onClick={doSubmitResult} loading={resultBusy} icon={ShieldCheck}>Submit for verification</Button>
+          </>
+        }
+      >
+        <form onSubmit={doSubmitResult} className="form">
+          <Field label="Winner">
+            <Select value={winnerId} onChange={(e) => setWinnerId(e.target.value)}>
+              <option value="">Choose the winning player</option>
+              {data?.participants.map((p) => (
+                <option key={p.id} value={p.user_id}>#{p.slot_no} · {p.ign} · UID {p.game_uid}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Full match recording link" hint="YouTube unlisted, Drive or another https link. Do not upload someone else's match.">
+            <Input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://youtube.com/…" />
+          </Field>
+          <Field label="Winner screenshot" hint="JPG/PNG showing the winning screen and game UID.">
+            <label className="file-drop">
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
+              />
+              <ImageIcon size={20} />
+              <span>{proofFile ? proofFile.name : 'Tap to upload screenshot'}</span>
+            </label>
+          </Field>
+          <Field label="Note for checker (optional)">
+            <Textarea value={resultNote} onChange={(e) => setResultNote(e.target.value)} rows={3} placeholder="Anything the checker should know" maxLength={2000} />
+          </Field>
+          <Alert tone="warn">Fake screenshots, another match's recording or collusion leads to a strike and possible ban. Admin can audit this submission.</Alert>
+        </form>
+      </Modal>
+
+      <Modal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel this tournament?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCancelOpen(false)}>Keep tournament</Button>
+            <Button variant="danger" onClick={doCancel} loading={cancelBusy}>Cancel & refund everyone</Button>
+          </>
+        }
+      >
+        <div className="form">
+          <Alert tone="danger" title="This cannot be undone">
+            Every joined player is refunded automatically. You receive an organiser strike and lose 10 points.
+          </Alert>
+          <Field label="Reason">
+            <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} placeholder="e.g. not enough players, room issue" maxLength={500} />
+          </Field>
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
+function LifeBuoyIcon() {
+  return <Flag size={20} />
+}

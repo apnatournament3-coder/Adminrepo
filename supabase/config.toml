@@ -1,0 +1,4 @@
+project_id = "apka-tournament"
+
+[functions.auth-api]
+verify_jwt = false
