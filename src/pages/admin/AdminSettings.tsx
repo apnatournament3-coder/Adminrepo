@@ -348,14 +348,14 @@ export function AdminSettings() {
               <div className="gateway-row">
                 <div>
                   <b>Auto notifications</b>
-                  <small>Random promo/new tournament notifications users ko (max 2/day)</small>
+                  <small>Random promo/new tournament notifications to users (max 2/day).</small>
                 </div>
                 <Switch checked={form.auto_notify} onChange={(v) => update('auto_notify', v)} label="Auto notifications" />
               </div>
               <div className="gateway-row">
                 <div>
                   <b>Logo tap admin access</b>
-                  <small>Off karoge to settings logo tap se admin unlock open nahi hoga</small>
+                  <small>When off, admin unlock cannot be opened from the logo tap.</small>
                 </div>
                 <Switch checked={form.logo_tap_admin} onChange={(v) => update('logo_tap_admin', v)} label="Logo tap admin access" />
               </div>

@@ -798,7 +798,7 @@ begin
             and n.title = 'Room unlocked'
         )
     loop
-      perform public.notify(v_player, 'Room unlocked', 'Room ID and password for "' || v_t.title || '" ab open hai. Jaldi join karo.', 'match', '/app/tournaments/' || v_t.id);
+      perform public.notify(v_player, 'Room unlocked', 'Room ID and password for "' || v_t.title || '" are now available. Open the app to view them.', 'match', '/app/tournaments/' || v_t.id);
     end loop;
   end loop;
 

@@ -63,8 +63,8 @@ export function UpdateGate() {
         <h2>{mustUpdate ? 'Update required' : 'New update available'}</h2>
         <p>
           {mustUpdate
-            ? 'Naya version available hai. App use karne ke liye update karo.'
-            : 'Naya version available hai. Aap abhi update kar sakte ho.'}
+            ? 'A new version is available. Please update the app to continue.'
+            : 'A new version is available. You can update now.'}
         </p>
         <div className="update-meta">
           <span>Your version: <b>{current}</b></span>
@@ -76,7 +76,7 @@ export function UpdateGate() {
           </a>
           {!mustUpdate ? (
             <Button variant="ghost" block onClick={() => setDismissed(true)}>
-              Baad me
+              Later
             </Button>
           ) : (
             <Button variant="ghost" block onClick={() => window.location.reload()}>
@@ -84,7 +84,7 @@ export function UpdateGate() {
             </Button>
           )}
         </div>
-        <p className="update-note">Is version ke baad chhote UI updates automatic milenge.</p>
+        <p className="update-note">Future small updates will be delivered automatically.</p>
       </div>
     </div>
   )

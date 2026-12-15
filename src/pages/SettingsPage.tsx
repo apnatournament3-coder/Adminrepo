@@ -301,7 +301,7 @@ export function SettingsPage() {
 
         <section className="card">
           <div className="card-head"><h2><Megaphone size={17} /> Sound settings</h2></div>
-          <p className="small-copy">App music aur tap sound yahan se on/off karo.</p>
+          <p className="small-copy">Turn app music and tap sound on or off.</p>
           <div className="role-row">
             <span className="role-icon blue"><Megaphone size={17} /></span>
             <div><b>Background music</b><small>App ka background music</small></div>

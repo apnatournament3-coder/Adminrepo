@@ -419,7 +419,7 @@ export function TournamentDetail() {
             </div>
             <div className="payout-note">
               <Info size={14} />
-              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>. Prize automatically calculate hota hai. Winner prize 24 hours ke baad unlock hota hai.
+              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>. Prize money is calculated automatically. Winner prize unlocks after 24 hours.
             </div>
           </section>
 

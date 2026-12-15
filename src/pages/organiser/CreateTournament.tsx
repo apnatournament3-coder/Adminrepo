@@ -202,7 +202,7 @@ export function CreateTournament() {
                   )}
                 </div>
                 <div className="banner-upload-side">
-                  <small className="muted-note">Banner game ke hisab se automatically lagega (admin panel se set).</small>
+                  <small className="muted-note">The game banner will be applied automatically.</small>
                 </div>
               </div>
 
@@ -249,7 +249,7 @@ export function CreateTournament() {
               <div className="split-preview-row"><span><Sparkles size={14} /> Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
               <div className="split-preview-row"><span><Wallet size={14} /> You</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
               <div className="breakdown-note">
-                <Info size={13} /> Sirf filled slots count honge. Prize automatic calculate hoga.
+                <Info size={13} /> Only filled slots are counted. Prize money is calculated automatically.
               </div>
             </div>
 

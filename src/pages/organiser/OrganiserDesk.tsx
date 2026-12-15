@@ -143,13 +143,13 @@ export function OrganiserDesk() {
 
         <aside className="organiser-side">
           <section className="card">
-            <div className="card-head"><h2><Clock size={17} /> Kya karna hai & kab</h2></div>
+            <div className="card-head"><h2><Clock size={17} /> What to do and when</h2></div>
             <div className="organiser-steps">
-              <div><span>1</span><b>Match banane ke baad</b><small>Tournament create hote hi players join kar sakte hain.</small></div>
-              <div><span>2</span><b>Start se 5 min pehle</b><small>Room ID aur password daalo. Players ko wahi time par dikhega.</small></div>
-              <div><span>3</span><b>Match start hone par</b><small>Match time par start karo. Delay mat karo.</small></div>
-              <div><span>4</span><b>Match khatam hone ke baad</b><small>6 hours ke andar winner, screenshot aur full recording submit karo.</small></div>
-              <div><span>5</span><b>Checker verify karega</b><small>Checker approve karega, tab prize/wallet auto settle hoga.</small></div>
+              <div><span>1</span><b>After creating the match</b><small>Players can join as soon as the tournament is published.</small></div>
+              <div><span>2</span><b>5 minutes before start</b><small>Add the room ID and password. Players will see them at the right time.</small></div>
+              <div><span>3</span><b>When the match starts</b><small>Start the match on time. Do not delay.</small></div>
+              <div><span>4</span><b>After the match ends</b><small>Submit the winner, winner screenshot, and full recording within 6 hours.</small></div>
+              <div><span>5</span><b>Checker verification</b><small>An independent checker will review the proof. Prize money settles automatically after approval.</small></div>
             </div>
           </section>
 
@@ -158,10 +158,10 @@ export function OrganiserDesk() {
             <div className="breakdown">
               <div><span>Wallet balance</span><b>{formatINR(wallet.balance)}</b></div>
               <div><span>Completed pool</span><b>{formatINR(stats.pool)}</b></div>
-              <div className="total"><span>Total earning (auto)</span><b>{formatINR(stats.earnings)}</b></div>
+              <div className="total"><span>Total earnings (automatic)</span><b>{formatINR(stats.earnings)}</b></div>
             </div>
             <div className="breakdown-note">
-              <Users size={13} /> Earning har completed match se automatic calculate hoti hai. Manual hisab ki zarurat nahi.
+              <Users size={13} /> Earnings are calculated automatically for every completed match.
             </div>
             <Link to="/app/history" className="btn btn-ghost btn-sm btn-block">View earnings history</Link>
           </section>
@@ -169,12 +169,12 @@ export function OrganiserDesk() {
           <section className="card">
             <div className="card-head"><h2><CalendarClock size={17} /> Important rules</h2></div>
             <ul className="side-list">
-              <li><span>Start time</span><b>Kam se kam 10 min baad</b></li>
+              <li><span>Minimum start time</span><b>10 minutes</b></li>
               <li><span>Result deadline</span><b>6 hours</b></li>
-              <li><span>Galat proof/cancel</span><b>Strike milega</b></li>
-              <li><span>3 strikes</span><b>Organiser access band</b></li>
+              <li><span>Wrong proof / cancellation</span><b>Strike added</b></li>
+              <li><span>3 strikes</span><b>Organiser access removed</b></li>
             </ul>
-            <p className="small-copy">Players se app ke bahar payment mat lo. Sirf app ke andar ka payment safe hai.</p>
+            <p className="small-copy">Do not take payments outside the app. Only in-app payments are protected.</p>
           </section>
 
           <section className="card tips-card">
