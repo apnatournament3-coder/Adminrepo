@@ -174,6 +174,10 @@ Deno.serve(async (req) => {
         password,
       })
       if (signErr || !signIn.session) {
+        const msg = (signErr?.message || '').toLowerCase()
+        if (msg.includes('email not confirmed')) {
+          return json({ error: 'Email confirm nahi hua hai. Apna email inbox check karo ya support se contact karo.' }, 401)
+        }
         return json({ error: 'Wrong username/email/phone or password.' }, 401)
       }
       await admin.from('auth_throttle').delete().eq('key', `login:${ip}:${identifier.toLowerCase()}`)
