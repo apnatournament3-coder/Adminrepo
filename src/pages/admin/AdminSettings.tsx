@@ -47,6 +47,9 @@ interface FormState {
   support_email: string
   announcement: string
   app_version: string
+  min_app_version: string
+  update_url: string
+  force_update: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -69,6 +72,9 @@ const blank: FormState = {
   support_email: '',
   announcement: '',
   app_version: '1.0.0',
+  min_app_version: '1.0.0',
+  update_url: '',
+  force_update: false,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -106,6 +112,9 @@ export function AdminSettings() {
       support_email: settings.support_email ?? '',
       announcement: settings.announcement ?? '',
       app_version: settings.app_version ?? '1.0.0',
+      min_app_version: settings.min_app_version ?? '1.0.0',
+      update_url: settings.update_url ?? '',
+      force_update: settings.force_update ?? false,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -140,6 +149,9 @@ export function AdminSettings() {
         support_email: form.support_email,
         announcement: form.announcement,
         app_version: form.app_version,
+        min_app_version: form.min_app_version,
+        update_url: form.update_url || null,
+        force_update: form.force_update,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -330,6 +342,17 @@ export function AdminSettings() {
               <div className="form-two">
                 <Field label="Support email"><Input type="email" value={form.support_email} onChange={(e) => update('support_email', e.target.value)} placeholder="support@apkatournament.com" /></Field>
                 <Field label="App version"><Input value={form.app_version} onChange={(e) => update('app_version', e.target.value)} placeholder="1.0.0" /></Field>
+              </div>
+              <div className="form-two">
+                <Field label="Minimum app version (force update below this)"><Input value={form.min_app_version} onChange={(e) => update('min_app_version', e.target.value)} placeholder="1.0.0" /></Field>
+                <Field label="Update APK / download URL"><Input value={form.update_url} onChange={(e) => update('update_url', e.target.value)} placeholder="https://github.com/.../apka-tournament.apk" /></Field>
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Force update</b>
+                  <small>ON hone par sab users ko update popup dikhega (app block ho jayega)</small>
+                </div>
+                <Switch checked={form.force_update} onChange={(v) => update('force_update', v)} label="Force update enabled" />
               </div>
               <Button type="button" size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnounceOpen(true)}>Send push announcement</Button>
             </div>

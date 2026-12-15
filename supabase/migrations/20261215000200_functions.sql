@@ -1241,6 +1241,9 @@ begin
     support_email = case when p_patch ? 'support_email' then nullif(p_patch->>'support_email','') else support_email end,
     announcement = case when p_patch ? 'announcement' then nullif(p_patch->>'announcement','') else announcement end,
     app_version = case when p_patch ? 'app_version' then coalesce(nullif(p_patch->>'app_version',''), app_version) else app_version end,
+    min_app_version = case when p_patch ? 'min_app_version' then coalesce(nullif(p_patch->>'min_app_version',''), min_app_version) else min_app_version end,
+    update_url = case when p_patch ? 'update_url' then nullif(trim(p_patch->>'update_url'), '') else update_url end,
+    force_update = case when p_patch ? 'force_update' then (p_patch->>'force_update')::boolean else force_update end,
     maintenance_message = case when p_patch ? 'maintenance_message' then nullif(p_patch->>'maintenance_message','') else maintenance_message end
   where id = 1;
 

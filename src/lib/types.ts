@@ -246,6 +246,9 @@ export interface AppSettings {
   support_email: string | null
   announcement: string | null
   app_version: string | null
+  min_app_version: string | null
+  update_url: string | null
+  force_update: boolean
   updated_at: string
 }
 

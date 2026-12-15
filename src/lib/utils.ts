@@ -2,6 +2,22 @@ import type { TournamentStatus, TxnKind } from './types'
 
 export const APP_NAME = 'Apka Tournament'
 
+export const APP_VERSION = (import.meta.env.VITE_APP_VERSION || '1.0.1').trim()
+
+export function isVersionLower(current: string, min: string) {
+  const parse = (v: string) => v.trim().replace(/^v/i,'').split('.').map((n) => parseInt(n, 10) || 0)
+  const a = parse(current)
+  const b = parse(min)
+  const len = Math.max(a.length, b.length, 3)
+  for (let i = 0; i < len; i++) {
+    const av = a[i] ?? 0
+    const bv = b[i] ?? 0
+    if (av < bv) return true
+    if (av > bv) return false
+  }
+  return false
+}
+
 export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(' ')
 }
