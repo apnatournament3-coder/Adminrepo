@@ -840,6 +840,16 @@ export function TournamentDetail() {
             </section>
           )}
 
+          {canReportUnfair && !isOwner && (checkerOn || adminOn) && (
+            <section className="card support-card">
+              <LifeBuoyIcon />
+              <div>
+                <b>Report unfair play</b>
+                <small>Ban a cheating player (within 10 hours of match end).</small>
+              </div>
+              <Button size="sm" variant="danger" onClick={() => { setReportPlayer(''); setReportReason(''); setReportOpen(true) }}>Report</Button>
+            </section>
+          )}
           <section className="card support-card">
             <LifeBuoyIcon />
             <div>
