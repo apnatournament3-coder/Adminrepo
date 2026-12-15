@@ -319,9 +319,6 @@ export function SettingsPage() {
             <button onClick={() => setLegal('privacy')}><span><FileText size={16} /> Privacy Policy</span><ChevronRight size={16} /></button>
             <button onClick={() => setLegal('terms')}><span><FileText size={16} /> Terms of Use</span><ChevronRight size={16} /></button>
             <Link to="/app/support"><span><LifeBuoy size={16} /> Support & complaints</span><ChevronRight size={16} /></Link>
-            {settings?.support_email && (
-              <a href={`mailto:${settings.support_email}`}><span><Mail size={16} /> {settings.support_email}</span><ChevronRight size={16} /></a>
-            )}
             <div className="settings-static"><span><Smartphone size={16} /> App version</span><b>{settings?.app_version ?? '1.0.0'}</b></div>
             <div className="settings-static"><span><BadgeCheck size={16} /> Account status</span><b>{banned ? 'Restricted' : 'Active'}</b></div>
           </div>

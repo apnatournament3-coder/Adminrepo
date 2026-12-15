@@ -214,9 +214,9 @@ export function SupportPage() {
             <span className="quick-icon purple"><Mail size={19} /></span>
             <div>
               <b>Email support</b>
-              <small>Include your username and UTR for payment issues.</small>
+              <small>{settings?.support_email || 'support@apkatournament.com'}</small>
             </div>
-            <a className="btn btn-outline btn-sm" href={`mailto:${settings?.support_email || 'support@apkatournament.com'}`}>Write</a>
+            <a className="btn btn-outline btn-sm" href={`mailto:${settings?.support_email || 'support@apkatournament.com'}`}>Mail</a>
           </section>
 
           <section className="card">
