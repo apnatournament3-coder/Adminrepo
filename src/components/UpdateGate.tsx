@@ -38,8 +38,9 @@ export function UpdateGate() {
 
   if (!settings) return null
 
-  const min = settings.min_app_version || APP_VERSION
-  const needsUpdate = Boolean(settings.force_update) || isVersionLower(nativeVersion, min)
+  const min = settings.min_app_version || settings.app_version || APP_VERSION
+  const latest = settings.app_version || min
+  const needsUpdate = isVersionLower(nativeVersion, min) || (Boolean(settings.force_update) && isVersionLower(nativeVersion, latest))
   if (!needsUpdate) return null
 
   const url = settings.update_url || 'https://github.com/apnatournament3-coder/Adminrepo/releases/latest'
