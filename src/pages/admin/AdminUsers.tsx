@@ -22,6 +22,7 @@ import { useToast } from '../../context/ToastContext'
 import {
   adminAddWanted,
   adminAdjustBalance,
+  adminAdjustPoints,
   adminBanUser,
   adminGetWanted,
   adminRemoveWanted,
@@ -59,6 +60,8 @@ export function AdminUsers() {
 
   const [adjustAmount, setAdjustAmount] = useState('')
   const [adjustNote, setAdjustNote] = useState('')
+  const [pointsDelta, setPointsDelta] = useState('')
+  const [pointsReason, setPointsReason] = useState('')
   const [banDuration, setBanDuration] = useState<'24h' | '7d' | '1m' | '1y' | 'permanent' | 'lift'>('24h')
   const [banReason, setBanReason] = useState('')
   const [wantedReason, setWantedReason] = useState('')
@@ -345,6 +348,31 @@ export function AdminUsers() {
                     Apply adjustment
                   </Button>
                   {isSelf && <p className="small-copy">You cannot adjust your own wallet.</p>}
+                </div>
+              </div>
+              <div className="detail-section">
+                <h4>Adjust points</h4>
+                <div className="form">
+                  <Field label="Points (delta)" hint="Positive adds, negative subtracts.">
+                    <Input type="number" value={pointsDelta} onChange={(e) => setPointsDelta(e.target.value)} placeholder="e.g. 10 or -5" />
+                  </Field>
+                  <Field label="Reason">
+                    <Input value={pointsReason} onChange={(e) => setPointsReason(e.target.value)} placeholder="Reason for points change" maxLength={200} />
+                  </Field>
+                  <Button
+                    size="sm"
+                    loading={busy === 'points'}
+                    disabled={isSelf}
+                    onClick={() =>
+                      run(
+                        'points',
+                        () => adminAdjustPoints(user.id, Number(pointsDelta), pointsReason.trim()),
+                        'Points adjusted.',
+                      )
+                    }
+                  >
+                    Apply points change
+                  </Button>
                 </div>
               </div>
 
