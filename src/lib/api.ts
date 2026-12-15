@@ -502,7 +502,7 @@ export interface AdminUserRow {
 
 export async function adminSearchUsers(search: string): Promise<AdminUserRow[]> {
   let query = supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(40)
-  const q = search.trim()
+  const q = search.trim().replace(/["()]/g, ' ').replace(/,/g, ' ')
   if (q) query = query.or(`username.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%,full_name.ilike.%${q}%`)
   const { data, error } = await query
   if (error) fail(error)
