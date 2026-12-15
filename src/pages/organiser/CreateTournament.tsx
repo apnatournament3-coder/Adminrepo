@@ -173,6 +173,7 @@ export function CreateTournament() {
               <Field label="Start date & time" hint="At least 10 minutes ahead, within 30 days">
                 <Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
               </Field>
+              {startDate && <div className="muted-note">Selected: {formatDateTime(startDate.toISOString())}</div>}
               {tooSoon && <span className="field-warn"><AlertTriangle size={13} /> Pick a start time at least 10 minutes from now.</span>}
             </div>
           </section>

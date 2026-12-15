@@ -1784,3 +1784,20 @@ button, a { -webkit-tap-highlight-color: rgba(215,255,99,0.08); }
 .toast-app { font-size: 11px; color: #b7ff5a; letter-spacing: .2px; font-weight: 700; }
 .toast-body span { font-size: 13px; color: #eef3f8; line-height: 1.45; }
 .toast-x { color: #9aa3b2; margin-top: 2px; }
+
+/* ===== Organiser publish summary spacing ===== */
+.publish-card { display: flex; flex-direction: column; gap: 14px; }
+.publish-banner { padding: 18px; border-radius: 16px; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.publish-banner b { font-size: 20px; line-height: 1.25; }
+.publish-banner span, .publish-banner small { line-height: 1.4; }
+.publish-rows { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
+.publish-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.publish-rows > div:last-child { border-bottom: 0; }
+.publish-rows span { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.publish-rows b { font-size: 14px; text-align: right; }
+.split-preview { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.split-preview-total, .split-preview-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.split-preview-row span { display: inline-flex; align-items: center; gap: 8px; }
+.banner-upload-side { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.form { gap: 16px; }
+.field-label { margin-bottom: 2px; }
