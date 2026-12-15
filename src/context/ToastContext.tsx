@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 type ToastKind = 'success' | 'error' | 'info'
 interface ToastItem {
@@ -43,14 +43,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toast-stack" aria-live="polite">
         {items.map((item) => (
           <div className={`toast toast-${item.kind}`} key={item.id}>
-            {item.kind === 'success' ? (
-              <CheckCircle2 size={18} />
-            ) : item.kind === 'error' ? (
-              <TriangleAlert size={18} />
-            ) : (
-              <Info size={18} />
-            )}
-            <span>{item.message}</span>
+            <img src="/logo.png" alt="" className="toast-logo" />
+            <div className="toast-body">
+              <b className="toast-app">Apka Tournament</b>
+              <span>{item.message}</span>
+            </div>
             <button
               className="toast-x"
               onClick={() => setItems((prev) => prev.filter((t) => t.id !== item.id))}

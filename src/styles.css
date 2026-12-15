@@ -1758,3 +1758,28 @@ button, a { -webkit-tap-highlight-color: rgba(215,255,99,0.08); }
   0%,100% { transform: scale(0.9); opacity: .55; }
   50% { transform: scale(1.15); opacity: 1; }
 }
+
+/* ===== Better in-app notification toast (Zomato-style) ===== */
+.toast-stack { top: 14px; right: 12px; left: 12px; align-items: flex-end; }
+.toast {
+  width: min(420px, 100%);
+  background: #141923;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-left: 4px solid #d7ff63;
+  border-radius: 18px;
+  padding: 12px 12px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.38);
+  gap: 12px;
+  align-items: flex-start;
+}
+.toast-success { border-left-color: #7CFF9B; }
+.toast-error { border-left-color: #ff6d6d; }
+.toast-info { border-left-color: #d7ff63; }
+.toast-logo {
+  width: 42px; height: 42px; border-radius: 12px; object-fit: cover; flex: none;
+  background: #0d1118;
+}
+.toast-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.toast-app { font-size: 11px; color: #b7ff5a; letter-spacing: .2px; font-weight: 700; }
+.toast-body span { font-size: 13px; color: #eef3f8; line-height: 1.45; }
+.toast-x { color: #9aa3b2; margin-top: 2px; }
