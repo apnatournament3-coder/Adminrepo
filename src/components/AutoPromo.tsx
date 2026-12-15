@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
+import { ensureNotificationPermission, showLocalNotification } from '../lib/notify'
 
 const PROMOS = [
   { title: '🔥 Match garam hai!', body: 'Tournament live hai. Abhi join karo aur jeeto.' },
@@ -63,7 +64,9 @@ export function AutoPromo() {
         })
         if (error) return
         const res = data as { sent?: boolean }
-        if (res?.sent) markSentLocal()
+        if (res?.sent) {
+          markSentLocal()
+        }
       } catch {
         /* ignore */
       }
@@ -100,6 +103,7 @@ export function AutoPromo() {
       }
     }
 
+    void ensureNotificationPermission()
     // initial delay random 20-60s after user is in app
     const initial = window.setTimeout(() => { void checkTournaments(false) }, 20000 + Math.floor(Math.random() * 40000))
     const interval = window.setInterval(() => { void checkTournaments(true) }, 10 * 60 * 1000)

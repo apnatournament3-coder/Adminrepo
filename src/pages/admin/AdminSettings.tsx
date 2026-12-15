@@ -152,9 +152,6 @@ export function AdminSettings() {
         support_email: form.support_email,
         announcement: form.announcement,
         app_version: form.app_version,
-        min_app_version: form.min_app_version,
-        update_url: form.update_url || null,
-        force_update: form.force_update,
         auto_notify: form.auto_notify,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
@@ -346,17 +343,6 @@ export function AdminSettings() {
               <div className="form-two">
                 <Field label="Support email"><Input type="email" value={form.support_email} onChange={(e) => update('support_email', e.target.value)} placeholder="support@apkatournament.com" /></Field>
                 <Field label="App version"><Input value={form.app_version} onChange={(e) => update('app_version', e.target.value)} placeholder="1.0.0" /></Field>
-              </div>
-              <div className="form-two">
-                <Field label="Minimum app version (force update below this)"><Input value={form.min_app_version} onChange={(e) => update('min_app_version', e.target.value)} placeholder="1.0.0" /></Field>
-                <Field label="Update APK / download URL"><Input value={form.update_url} onChange={(e) => update('update_url', e.target.value)} placeholder="https://github.com/.../apka-tournament.apk" /></Field>
-              </div>
-              <div className="gateway-row">
-                <div>
-                  <b>Force update</b>
-                  <small>ON hone par purane version walon ko update popup dikhega</small>
-                </div>
-                <Switch checked={form.force_update} onChange={(v) => update('force_update', v)} label="Force update enabled" />
               </div>
               <div className="gateway-row">
                 <div>

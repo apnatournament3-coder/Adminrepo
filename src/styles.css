@@ -1673,3 +1673,26 @@ select.input option { background: #151b28; color: #f4f7fb; }
   .qr-frame { width: 140px; height: 140px; }
   .pay-info { width: 100%; }
 }
+
+/* ===== More overlap/readability fixes ===== */
+.readonly-field { min-width: 0; overflow: hidden; }
+.readonly-field span, .readonly-field b, .readonly-field { overflow-wrap: anywhere; word-break: break-word; }
+.readonly-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.profile-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.profile-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.role-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.role-row > div { flex: 1; min-width: 140px; }
+.role-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-list button, .settings-list a, .settings-list .settings-static {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-width: 0;
+}
+.settings-list span { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.form-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) {
+  .form-two { grid-template-columns: 1fr; }
+}
+.card-head { flex-wrap: wrap; gap: 10px; }
+.card-head h2 { min-width: 0; }
+.btn { max-width: 100%; }
+.maintenance-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

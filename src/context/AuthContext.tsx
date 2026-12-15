@@ -14,6 +14,7 @@ import { supabase, isConfigured } from '../lib/supabase'
 import { signOut as doSignOut } from '../lib/auth'
 import type { AppSettings, Profile, Wallet } from '../lib/types'
 import { errorMessage } from '../lib/utils'
+import { ensureNotificationPermission, showLocalNotification } from '../lib/notify'
 import { useToast } from './ToastContext'
 
 interface AuthContextValue {
@@ -183,9 +184,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const uid = session?.user?.id
     if (!uid) return
+    void ensureNotificationPermission()
     const unsub = subscribeToNotifications(uid, (n) => {
       setUnread((prev) => prev + 1)
       toast(n.title, 'info')
+      void showLocalNotification(n.title, n.body || 'New notification')
     })
     return unsub
   }, [session?.user?.id, toast])
@@ -216,6 +219,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [refresh, session?.user?.id])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('app-settings-live')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'app_settings', filter: 'id=eq.1' }, () => {
+        void refreshSettings()
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [refreshSettings])
 
   const logout = useCallback(async () => {
     await doSignOut()
