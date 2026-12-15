@@ -157,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const uid = session?.user?.id
     if (!uid) {
-      if (!isConfigured) setLoading(false)
+      setLoading(false)
       return
     }
     let cancelled = false

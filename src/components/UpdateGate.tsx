@@ -1,14 +1,45 @@
+import { useEffect, useState } from 'react'
 import { Download, RefreshCw, ShieldAlert } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { Capacitor } from '@capacitor/core'
+import { App as CapApp } from '@capacitor/app'
+import { getSettings } from '../lib/api'
 import { APP_VERSION, isVersionLower } from '../lib/utils'
+import type { AppSettings } from '../lib/types'
 import { Button } from './ui'
 
 export function UpdateGate() {
-  const { settings } = useAuth()
+  const [settings, setSettings] = useState<AppSettings | null>(null)
+  const [nativeVersion, setNativeVersion] = useState(APP_VERSION)
+
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      try {
+        const s = await getSettings()
+        if (alive) setSettings(s)
+      } catch {
+        /* silent */
+      }
+    }
+    void load()
+    const t = window.setInterval(load, 60000)
+    return () => {
+      alive = false
+      window.clearInterval(t)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    CapApp.getInfo()
+      .then((info) => setNativeVersion(info.version || APP_VERSION))
+      .catch(() => {})
+  }, [])
+
   if (!settings) return null
 
-  const min = settings.min_app_version || settings.app_version || APP_VERSION
-  const needsUpdate = Boolean(settings.force_update) || isVersionLower(APP_VERSION, min)
+  const min = settings.min_app_version || APP_VERSION
+  const needsUpdate = Boolean(settings.force_update) || isVersionLower(nativeVersion, min)
   if (!needsUpdate) return null
 
   const url = settings.update_url || 'https://github.com/apnatournament3-coder/Adminrepo/releases/latest'
@@ -22,7 +53,7 @@ export function UpdateGate() {
           Apka Tournament ka naya version available hai. Continue karne ke liye app update karo.
         </p>
         <div className="update-meta">
-          <span>Your version: <b>{APP_VERSION}</b></span>
+          <span>Your version: <b>{nativeVersion}</b></span>
           <span>Latest required: <b>{min}</b></span>
         </div>
         <div className="update-actions">

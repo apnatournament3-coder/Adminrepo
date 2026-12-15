@@ -1616,3 +1616,8 @@ a.list-row:hover { background: rgba(255, 255, 255, 0.025); }
   .hero-mini-stat b { font-size: 18px; }
 }
 .auth-logo-mark .logo-img { border-radius: 14px; }
+
+/* safe area / status bar */
+.topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(58px + env(safe-area-inset-top, 0px)); }
+.bottom-nav { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.auth-shell { padding-top: env(safe-area-inset-top, 0px); }
