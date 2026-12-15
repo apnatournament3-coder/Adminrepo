@@ -1801,3 +1801,27 @@ button, a { -webkit-tap-highlight-color: rgba(215,255,99,0.08); }
 .banner-upload-side { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 .form { gap: 16px; }
 .field-label { margin-bottom: 2px; }
+
+/* ===== Mobile overflow / detail page fixes ===== */
+html, body, #root { overflow-x: hidden; }
+.shell, .main, .content { overflow-x: hidden; }
+.card, .detail-layout, .detail-main, .detail-side, .publish-card, .publish-banner { min-width: 0; max-width: 100%; }
+.detail-banner { min-height: 180px; }
+.detail-banner-content { padding: 18px; }
+.detail-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.info-tile { min-width: 0; }
+.info-tile b { overflow-wrap: anywhere; word-break: break-word; }
+.payout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.payout-item { min-width: 0; }
+.banner-preview, .publish-banner { overflow: hidden; }
+.banner-preview img, .publish-banner img, .t-banner img, .detail-banner img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 720px) {
+  .detail-info-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .payout-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .detail-banner { min-height: 160px; border-radius: 18px; }
+  .detail-banner-content h1 { font-size: 24px; line-height: 1.2; }
+  .publish-rows > div { gap: 10px; }
+}
+@media (max-width: 420px) {
+  .detail-info-grid, .payout-grid { grid-template-columns: 1fr; }
+}
