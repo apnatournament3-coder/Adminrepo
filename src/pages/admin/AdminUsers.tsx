@@ -28,6 +28,7 @@ import {
   adminSearchUsers,
   adminSetRole,
   adminSetTournamentPasswordPermission,
+  adminSetCustomSplitsPermission,
   adminUserDetail,
 } from '../../lib/api'
 import type { AdminUserRow } from '../../lib/api'
@@ -296,6 +297,24 @@ export function AdminUsers() {
                   }
                 >
                   {user.can_set_tournament_password ? 'Remove' : 'Grant'}
+                </Button>
+              </div>
+              <div className="role-manage-row">
+                <span>Custom prize splits</span>
+                <Badge tone={user.can_set_custom_splits ? 'success' : 'muted'}>{user.can_set_custom_splits ? 'Allowed' : 'Not allowed'}</Badge>
+                <Button
+                  size="sm"
+                  variant={user.can_set_custom_splits ? 'danger' : 'outline'}
+                  loading={busy === 'csplits'}
+                  onClick={() =>
+                    run(
+                      'csplits',
+                      () => adminSetCustomSplitsPermission(user.id, !user.can_set_custom_splits),
+                      user.can_set_custom_splits ? 'Custom splits permission removed.' : 'Custom splits permission granted.',
+                    )
+                  }
+                >
+                  {user.can_set_custom_splits ? 'Remove' : 'Grant'}
                 </Button>
               </div>
             </div>

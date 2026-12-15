@@ -43,6 +43,11 @@ export function CreateTournament() {
   const [rules, setRules] = useState(defaultRules)
   const [custom, setCustom] = useState('')
   const [joinPassword, setJoinPassword] = useState('')
+  const [useCustomSplits, setUseCustomSplits] = useState(false)
+  const [splitW, setSplitW] = useState('40')
+  const [splitO, setSplitO] = useState('20')
+  const [splitC, setSplitC] = useState('20')
+  const [splitA, setSplitA] = useState('20')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -61,10 +66,10 @@ export function CreateTournament() {
   const slotsNum = Math.max(0, Math.min(200, Number(slots) || 0))
   const feeNum = Math.max(0, Math.min(10000, Number(fee) || 0))
   const pool = slotsNum * feeNum
-  const wShare = settings?.winner_share ?? 40
-  const oShare = settings?.organiser_share ?? 20
-  const cShare = settings?.checker_share ?? 20
-  const aShare = settings?.admin_share ?? 20
+  const wShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitW) || 0) : (settings?.winner_share ?? 40)
+  const oShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitO) || 0) : (settings?.organiser_share ?? 20)
+  const cShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitC) || 0) : (settings?.checker_share ?? 20)
+  const aShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitA) || 0) : (settings?.admin_share ?? 20)
   const startDate = start ? new Date(start) : null
   const tooSoon = !startDate || startDate.getTime() < Date.now() + 9.5 * 60_000
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
@@ -85,6 +90,13 @@ export function CreateTournament() {
     if (tooFar) return fail('Start time must be within 30 days.')
     setBusy(true)
     try {
+      let splits: {splitWinner?: number; splitOrganiser?: number; splitChecker?: number; splitAdmin?: number} = {}
+      if (profile?.can_set_custom_splits && useCustomSplits) {
+        const w = Number(splitW), o = Number(splitO), c = Number(splitC), a = Number(splitA)
+        if (![w,o,c,a].every(n => Number.isFinite(n) && n >= 0)) return fail('Split percentages must be numbers.')
+        if (Math.round((w+o+c+a)*100)/100 !== 100) return fail('Split percentages must total 100%.')
+        splits = { splitWinner: w, splitOrganiser: o, splitChecker: c, splitAdmin: a }
+      }
       const { id } = await createTournament({
         gameId: game.id,
         title: title.trim(),
@@ -97,6 +109,7 @@ export function CreateTournament() {
         rules,
         customRules: custom.trim() || null,
         joinPassword: profile?.can_set_tournament_password && joinPassword.trim() ? joinPassword.trim() : undefined,
+        ...splits,
       })
       await refreshWallet()
       success('Tournament created. Players can join now.')
@@ -245,6 +258,22 @@ export function CreateTournament() {
               </div>
             </div>
 
+            {profile?.can_set_custom_splits && (
+              <div className="card-soft" style={{padding:'12px', marginBottom:12}}>
+                <label style={{display:'flex', gap:8, alignItems:'center', fontSize:13}}>
+                  <input type="checkbox" checked={useCustomSplits} onChange={e=>setUseCustomSplits(e.target.checked)} /> Use custom splits (must total 100%)
+                </label>
+                {useCustomSplits && (
+                  <div className="form" style={{marginTop:10}}>
+                    <Field label="Winner %"><Input type="number" min={0} max={100} value={splitW} onChange={e=>setSplitW(e.target.value)} /></Field>
+                    <Field label="Organiser %"><Input type="number" min={0} max={100} value={splitO} onChange={e=>setSplitO(e.target.value)} /></Field>
+                    <Field label="Checker %"><Input type="number" min={0} max={100} value={splitC} onChange={e=>setSplitC(e.target.value)} /></Field>
+                    <Field label="Platform %"><Input type="number" min={0} max={100} value={splitA} onChange={e=>setSplitA(e.target.value)} /></Field>
+                    <small className="muted-note">Total: {Number(splitW||0)+Number(splitO||0)+Number(splitC||0)+Number(splitA||0)}%</small>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="split-preview">
               <span className="eyebrow"><Trophy size={13} /> Prize preview</span>
               <div className="split-preview-total">

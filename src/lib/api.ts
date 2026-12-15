@@ -404,7 +404,13 @@ export interface CreateTournamentInput {
   customRules: string | null
 }
 
-export async function createTournament(input: CreateTournamentInput & { joinPassword?: string }): Promise<{ id: string }> {
+export async function createTournament(input: CreateTournamentInput & {
+  joinPassword?: string
+  splitWinner?: number
+  splitOrganiser?: number
+  splitChecker?: number
+  splitAdmin?: number
+}): Promise<{ id: string }> {
   return rpc<{ id: string }>('create_tournament', {
     p_game: input.gameId,
     p_title: input.title,
@@ -417,6 +423,10 @@ export async function createTournament(input: CreateTournamentInput & { joinPass
     p_rules: input.rules,
     p_custom_rules: input.customRules,
     p_join_password: input.joinPassword ?? null,
+    p_split_winner: input.splitWinner ?? null,
+    p_split_organiser: input.splitOrganiser ?? null,
+    p_split_checker: input.splitChecker ?? null,
+    p_split_admin: input.splitAdmin ?? null,
   })
 }
 
@@ -612,6 +622,10 @@ export async function adminSetRole(
 
 export async function adminSetTournamentPasswordPermission(userId: string, granted: boolean) {
   await rpc('admin_set_tournament_password_permission', { p_user: userId, p_granted: granted })
+}
+
+export async function adminSetCustomSplitsPermission(userId: string, granted: boolean) {
+  await rpc('admin_set_custom_splits_permission', { p_user: userId, p_granted: granted })
 }
 
 export async function adminBanUser(
