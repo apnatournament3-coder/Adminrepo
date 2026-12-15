@@ -1845,3 +1845,24 @@ html, body, #root { overflow-x: hidden; }
 }
 .rules-body h4 { margin: 14px 0 8px; }
 .payout-note { line-height: 1.7; overflow-wrap: anywhere; }
+
+/* ===== organiser steps alignment ===== */
+.organiser-steps { display: flex; flex-direction: column; gap: 0; }
+.organiser-steps > div {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+}
+.organiser-steps > div:last-child { border-bottom: 0; }
+.organiser-steps > div > span {
+  grid-row: 1 / span 2;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(215,255,99,0.12); color: #d7ff63;
+  font-size: 12px; font-weight: 700;
+}
+.organiser-steps > div > b { font-size: 14px; line-height: 1.4; color: var(--text); }
+.organiser-steps > div > small { font-size: 12px; line-height: 1.6; color: var(--muted); }
