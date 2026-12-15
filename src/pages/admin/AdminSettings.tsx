@@ -340,10 +340,7 @@ export function AdminSettings() {
               <Field label="Dashboard announcement" hint="Shown at the top of every player dashboard">
                 <Textarea value={form.announcement} onChange={(e) => update('announcement', e.target.value)} rows={2} placeholder="e.g. Free Fire Friday cup at 9 PM — 50 slots" maxLength={400} />
               </Field>
-              <div className="form-two">
-                <Field label="Support email"><Input type="email" value={form.support_email} onChange={(e) => update('support_email', e.target.value)} placeholder="support@apkatournament.com" /></Field>
-                <Field label="App version"><Input value={form.app_version} onChange={(e) => update('app_version', e.target.value)} placeholder="1.0.0" /></Field>
-              </div>
+              <Field label="Support email"><Input type="email" value={form.support_email} onChange={(e) => update('support_email', e.target.value)} placeholder="apnatournament3@gmail.com" /></Field>
               <div className="gateway-row">
                 <div>
                   <b>Auto notifications</b>

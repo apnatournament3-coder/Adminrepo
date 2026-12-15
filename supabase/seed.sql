@@ -18,7 +18,7 @@ on conflict (name) do update set
 update public.app_settings set
   upi_id = coalesce(nullif(upi_id, ''), 'apkatournament@upi'),
   upi_name = coalesce(nullif(upi_name, ''), 'Apka Tournament'),
-  support_email = coalesce(support_email, 'support@apkatournament.com'),
+  support_email = coalesce(support_email, 'apnatournament3@gmail.com'),
   privacy_policy = coalesce(privacy_policy, $policy$
 APKA TOURNAMENT — PRIVACY POLICY
 
@@ -60,7 +60,7 @@ You must be 18 or older to add money or withdraw. One account per person. Boosti
 If a tournament is cancelled by the organiser, admin or the automatic 1-hour safety rule, entry fees are returned automatically to the wallet. Approved deposits and wallet balances are non-transferable. Withdrawal requests are reviewed manually.
 
 10. Contact
-Use in-app Support or email support@apkatournament.com. Grievance requests are acknowledged within 48 hours.
+Use in-app Support or email apnatournament3@gmail.com. Grievance requests are acknowledged within 48 hours.
 $policy$),
   terms = coalesce(terms, $terms$
 APKA TOURNAMENT — TERMS OF USE

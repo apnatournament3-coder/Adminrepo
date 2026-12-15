@@ -37,7 +37,7 @@ You must be 18 or older to add money or withdraw. One account per person. Boosti
 If a tournament is cancelled by the organiser, admin or the automatic 1-hour safety rule, entry fees are returned automatically to the wallet. Withdrawal requests are reviewed manually.
 
 10. Contact
-Use in-app Support or email support@apkatournament.com. Grievance requests are acknowledged within 48 hours.`
+Use in-app Support or email apnatournament3@gmail.com. Grievance requests are acknowledged within 48 hours.`
 
 export const terms = `APKA TOURNAMENT — TERMS OF USE
 Last updated: 15 December 2026
