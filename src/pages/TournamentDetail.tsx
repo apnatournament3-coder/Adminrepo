@@ -360,16 +360,19 @@ export function TournamentDetail() {
       <div className="match-timer-strip">
         <div className="match-timer-left">
           <span className="match-timer-label">
-            {tournament.status === 'completed' ? 'Match completed'
+            {tournament.status === 'completed' ? 'Match completed successfully'
               : tournament.status === 'cancelled' ? 'Match cancelled'
+              : tournament.ended_at ? 'Match ended'
               : tournament.started_at ? 'Match started'
               : secondsToStart > 0 ? 'Starts in'
               : 'Start time reached'}
           </span>
           <small>
-            {tournament.started_at
-              ? `Started at ${formatDateTime(tournament.started_at)}`
-              : `Start time: ${formatDateTime(tournament.start_time)}`}
+            {tournament.ended_at
+              ? `Ended at ${formatDateTime(tournament.ended_at)}`
+              : tournament.started_at
+                ? `Started at ${formatDateTime(tournament.started_at)}`
+                : `Start time: ${formatDateTime(tournament.start_time)}`}
           </small>
         </div>
         <div className="match-timer-right">
@@ -378,7 +381,7 @@ export function TournamentDetail() {
           ) : tournament.started_at && !tournament.ended_at ? (
             <span className="live-pill"><span className="live-dot" /> LIVE</span>
           ) : tournament.ended_at ? (
-            <span className="live-pill ended">Ended</span>
+            <span className="live-pill ended">Match ended</span>
           ) : null}
         </div>
       </div>
@@ -475,38 +478,69 @@ export function TournamentDetail() {
           {privileged && data && data.participants.length > 0 && (
             <section className="card">
               <div className="card-head">
-                <h2>Joined players <span className="count-pill">{data.participants.length}</span></h2>
+                <h2>Joined players <span className="count-pill">{data.participants.length}/{tournament.total_slots}</span></h2>
                 {isOwner && <Badge tone="muted">{data.participants.filter(p=>p.checked_in).length}/{data.participants.length} checked</Badge>}
               </div>
               <div className="player-list">
-                {data.participants.map((p) => (
-                  <div className="player-row" key={p.id}>
-                    <span className="slot-no">#{p.slot_no}</span>
-                    <Avatar name={p.username ?? p.ign} size={32} />
-                    <div className="player-main">
-                      <b>{p.ign}</b>
-                      <small>@{p.username ?? p.user_id.slice(0, 6)}</small>
-                    </div>
-                    <span className="player-uid">UID {p.game_uid}</span>
-                    {isOwner && (
-                      <button
-                        type="button"
-                        className={cn('check-pill', p.checked_in && 'done')}
-                        disabled={matchBusy === p.id || !!tournament.started_at || tournament.status === 'cancelled' || tournament.status === 'completed'}
-                        onClick={async () => {
-                          setMatchBusy(p.id)
-                          try {
-                            await organiserSetCheckin(p.id, !p.checked_in)
-                            await reload()
-                          } catch (err) {
-                            toast(errorMessage(err), 'error')
-                          } finally {
-                            setMatchBusy(null)
-                          }
-                        }}
-                      >
-                        {p.checked_in ? 'Checked' : 'Check'}
-                      </button>
+                {(isOwner
+                  ? Array.from({ length: tournament.total_slots }, (_, i) => {
+                      const slotNo = i + 1
+                      const p = data.participants.find(pp => pp.slot_no === slotNo)
+                      return { slotNo, p: p ?? null }
+                    })
+                  : data.participants.sort((a,b) => a.slot_no - b.slot_no).map(p => ({ slotNo: p.slot_no, p }))
+                ).map(({ slotNo, p }) => (
+                  <div className={cn('player-row', isOwner && p && p.checked_in && 'checked-row')} key={p?.id ?? `slot-${slotNo}`}>
+                    <span className="slot-no">#{slotNo}</span>
+                    {p ? (
+                      <>
+                        <Avatar name={p.username ?? p.ign} size={32} />
+                        <div className="player-main">
+                          <b
+                            className={cn(isOwner && 'clickable-name', p.checked_in && 'name-checked')}
+                            onClick={isOwner && !tournament.started_at && !['cancelled','completed'].includes(tournament.status) && matchBusy !== p.id ? async () => {
+                              setMatchBusy(p.id)
+                              try {
+                                await organiserSetCheckin(p.id, !p.checked_in)
+                                await reload()
+                              } catch (err) {
+                                toast(errorMessage(err), 'error')
+                              } finally {
+                                setMatchBusy(null)
+                              }
+                            } : undefined}
+                          >
+                            {p.ign}
+                          </b>
+                          <small>@{p.username ?? p.user_id.slice(0, 6)}</small>
+                          <small className="player-uid-line">UID: {p.game_uid}</small>
+                        </div>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            className={cn('check-pill', p.checked_in && 'done')}
+                            disabled={matchBusy === p.id || !!tournament.started_at || tournament.status === 'cancelled' || tournament.status === 'completed'}
+                            onClick={async () => {
+                              setMatchBusy(p.id)
+                              try {
+                                await organiserSetCheckin(p.id, !p.checked_in)
+                                await reload()
+                              } catch (err) {
+                                toast(errorMessage(err), 'error')
+                              } finally {
+                                setMatchBusy(null)
+                              }
+                            }}
+                          >
+                            {p.checked_in ? 'Checked' : 'Check'}
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <div className="player-main empty-slot">
+                        <b>Empty slot</b>
+                        <small>Not joined</small>
+                      </div>
                     )}
                   </div>
                 ))}

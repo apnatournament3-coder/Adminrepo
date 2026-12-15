@@ -1943,3 +1943,12 @@ html, body, #root { overflow-x: hidden; }
   .match-timer-strip { flex-direction: column; align-items: flex-start; }
   .start-timer-box { flex-direction: column; align-items: flex-start; }
 }
+
+/* ===== check-in list ===== */
+.player-row.checked-row { background: rgba(125,243,168,0.04); border-radius: 12px; }
+.clickable-name { cursor: pointer; }
+.clickable-name:hover { text-decoration: underline; }
+.name-checked { color: #7df3a8; }
+.player-uid-line { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.empty-slot b { color: var(--muted); font-weight: 600; }
+.empty-slot small { color: var(--muted); }
