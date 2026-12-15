@@ -133,7 +133,7 @@ export function SettingsPage() {
   }
 
   const tapLogo = () => {
-    if (settings?.logo_tap_admin === false) return
+    if (settings?.logo_tap_admin === false && !profile?.is_admin) return
     if (tapTimer.current) window.clearTimeout(tapTimer.current)
     const next = taps + 1
     setTaps(next)
