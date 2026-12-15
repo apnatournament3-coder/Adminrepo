@@ -34,6 +34,7 @@ import { useToast } from '../context/ToastContext'
 import {
   cancelTournament,
   organiserEndMatch,
+  reportAndBanCheater,
   organiserSetCheckin,
   organiserStartMatch,
   getParticipants,
@@ -100,6 +101,10 @@ export function TournamentDetail() {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelBusy, setCancelBusy] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportPlayer, setReportPlayer] = useState('')
+  const [reportReason, setReportReason] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
 
   const [revealTick, setRevealTick] = useState(0)
   const [revealFetched, setRevealFetched] = useState(false)
@@ -216,6 +221,7 @@ export function TournamentDetail() {
   const resultWindow = started && secondsToStart > -3600 && ['live', 'full', 'upcoming'].includes(tournament.status)
   const credWindow = started && secondsToStart > -900 && ['upcoming', 'full', 'live'].includes(tournament.status)
   const canEditCreds = !started && ['upcoming', 'full'].includes(tournament.status)
+  const canReportUnfair = tournament.ended_at && (Date.now() - new Date(tournament.ended_at).getTime()) < 10*60*60*1000 && (isOwner || checkerOn || adminOn)
 
   const openJoin = () => {
     setJoinError('')
@@ -303,6 +309,24 @@ export function TournamentDetail() {
       toast(errorMessage(err), 'error')
     } finally {
       setCancelBusy(false)
+    }
+  }
+
+  const doReport = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!reportPlayer) return toast('Select a player to report.', 'error')
+    if (reportReason.trim().length < 3) return toast('Give a reason (at least 3 characters).', 'error')
+    setReportBusy(true)
+    try {
+      await reportAndBanCheater(tournament.id, reportPlayer, reportReason.trim())
+      success('Player reported and banned. Other players refunded where applicable.')
+      setReportOpen(false)
+      await reload()
+      await refreshWallet()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setReportBusy(false)
     }
   }
 
@@ -789,6 +813,11 @@ export function TournamentDetail() {
               <Button size="sm" variant="danger" block onClick={() => setCancelOpen(true)} disabled={['completed', 'cancelled'].includes(tournament.status)}>
                 <XCircle size={15} /> Cancel & refund
               </Button>
+              {canReportUnfair && (
+                <Button size="sm" variant="outline" block onClick={() => { setReportPlayer(''); setReportReason(''); setReportOpen(true) }}>
+                  <Flag size={15} /> Report unfair play
+                </Button>
+              )}
               <small className="oc-hint">If start is not pressed within 5 minutes of start time, match auto-cancels and refunds players.</small>
             </section>
           )}
@@ -989,6 +1018,34 @@ export function TournamentDetail() {
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} placeholder="e.g. not enough players, room issue" maxLength={500} />
           </Field>
         </div>
+      </Modal>
+
+      <Modal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        title="Report unfair play"
+        sub="Ban a cheating player. Other players will be refunded if applicable."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setReportOpen(false)}>Close</Button>
+            <Button variant="danger" onClick={doReport} loading={reportBusy}>Report & ban player</Button>
+          </>
+        }
+      >
+        <form onSubmit={doReport} className="form">
+          <Field label="Player">
+            <Select value={reportPlayer} onChange={(e) => setReportPlayer(e.target.value)}>
+              <option value="">Select player</option>
+              {data?.participants.filter(p => p.user_id !== tournament.organiser_id).map((p) => (
+                <option key={p.id} value={p.user_id}>#{p.slot_no} · {p.ign} (@{p.username ?? 'user'})</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Reason">
+            <Textarea value={reportReason} onChange={(e) => setReportReason(e.target.value)} rows={3} placeholder="Describe the unfair play/hacking" maxLength={500} />
+          </Field>
+          <Alert tone="warn">This action bans the selected player permanently and may refund other players.</Alert>
+        </form>
       </Modal>
     </div>
   )
