@@ -215,8 +215,11 @@ export function Progress({ value, total }: { value: number; total: number }) {
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="spinner-wrap">
-      <Loader2 className="spin" size={24} />
+    <div className="spinner-wrap spinner-cute">
+      <div className="loader-trophy">
+        <img src="/logo.png" alt="Loading" className="loader-logo" />
+        <span className="loader-glow" />
+      </div>
       {label && <span>{label}</span>}
     </div>
   )

@@ -174,7 +174,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ;(async () => {
       try {
         await loadProfile(uid)
-        if (!cancelled) await loadExtras(uid)
+        if (!cancelled) setLoading(false)
+        void loadExtras(uid)
       } catch (err) {
         if (!cancelled) {
           toast(errorMessage(err), 'error')

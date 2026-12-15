@@ -9,8 +9,7 @@ import { errorMessage } from '../lib/utils'
 export function Splash() {
   return (
     <div className="splash">
-      <Logo size={58} />
-      <Spinner label="Loading your arena…" />
+      <Spinner label="Loading..." />
     </div>
   )
 }

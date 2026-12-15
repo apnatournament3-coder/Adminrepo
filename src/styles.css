@@ -1731,3 +1731,30 @@ button, a { -webkit-tap-highlight-color: rgba(215,255,99,0.08); }
   background: transparent; color: inherit;
 }
 .notif-row.unread { background: rgba(215,255,99,0.04); }
+
+/* ===== Cute trophy/logo loader ===== */
+.spinner-cute { gap: 12px; padding: 28px 16px; }
+.loader-trophy {
+  position: relative; width: 72px; height: 72px; display: grid; place-items: center;
+}
+.loader-logo {
+  width: 56px; height: 56px; object-fit: contain; border-radius: 16px;
+  animation: trophy-bounce 0.9s ease-in-out infinite;
+  filter: drop-shadow(0 8px 18px rgba(215,255,99,0.18));
+  position: relative; z-index: 2;
+}
+.loader-glow {
+  position: absolute; inset: 8px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(215,255,99,0.22) 0%, rgba(215,255,99,0.0) 70%);
+  animation: glow-pulse 0.9s ease-in-out infinite;
+}
+.spinner-wrap span { color: var(--muted); font-size: 13px; }
+@keyframes trophy-bounce {
+  0%,100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-8px) scale(1.04) rotate(-4deg); }
+  65% { transform: translateY(1px) scale(0.98) rotate(2deg); }
+}
+@keyframes glow-pulse {
+  0%,100% { transform: scale(0.9); opacity: .55; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
