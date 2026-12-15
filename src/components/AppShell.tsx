@@ -284,16 +284,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="auth-shell">
       <div className="auth-ambient" />
-      <header className="auth-top">
-        <Logo size={38} wordmark />
-        <Link to="/" className="auth-top-link">
-          About <ChevronRight size={15} />
-        </Link>
-      </header>
-      {children}
+      <div className="auth-shell-body">{children}</div>
       <footer className="auth-foot">
         <span>© {new Date().getFullYear()} Apka Tournament</span>
-        <span>Skill-based gaming · 18+ · Play fair</span>
       </footer>
     </div>
   )

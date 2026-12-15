@@ -23,32 +23,14 @@ export function AuthLayout({
     <AuthShell>
       <div className="auth-grid">
         <div className="auth-card">
-          <div className="auth-card-head">
-            <span className="eyebrow"><LockKeyhole size={14} /> Secure account</span>
+          <div className="auth-card-head auth-card-head-center">
+            <div className="auth-logo-mark"><Logo size={56} /></div>
             <h1>{title}</h1>
             <p>{sub}</p>
           </div>
           {children}
           {footer && <div className="auth-card-foot">{footer}</div>}
         </div>
-        <aside className="auth-aside">
-          <div className="auth-aside-glow" />
-          <Logo size={44} wordmark />
-          <h2>Your arena. Your wallet. Your rules.</h2>
-          <p>
-            One account for playing, organising and verifying. Every entry fee, prize and payout is
-            recorded in a ledger you can inspect.
-          </p>
-          <div className="auth-features">
-            <div><Trophy size={18} /><span><b>Daily tournaments</b><small>Free Fire, BGMI, Ludo, Carrom and more</small></span></div>
-            <div><ShieldCheck size={18} /><span><b>Independent checks</b><small>Winner proof verified by a scam checker</small></span></div>
-            <div><Wallet size={18} /><span><b>Transparent wallet</b><small>Live balance, locked prizes and full history</small></span></div>
-          </div>
-          <div className="auth-aside-note">
-            <Sparkles size={15} />
-            <span>Immediate room details · Auto refunds · 24h prize hold</span>
-          </div>
-        </aside>
       </div>
     </AuthShell>
   )
@@ -149,7 +131,7 @@ export function Login() {
           <PasswordInput id="login-pass" value={password} onChange={setPassword} />
         </Field>
         <div className="form-between">
-          <span className="muted-note">3 wrong admin tries / day</span>
+          <span />
           <Link to="/forgot" className="text-link">Forgot password?</Link>
         </div>
         <Button type="submit" size="lg" block loading={busy} icon={ArrowRight}>

@@ -311,7 +311,7 @@ export function SettingsPage() {
 
         <section className="card security-card">
           <div className="security-logo" onClick={tapLogo} role="button" aria-label="App logo" title="Apka Tournament">
-            <img src="/logo.svg" alt="Apka Tournament" />
+            <img src="/logo.png" alt="Apka Tournament" onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/logo.svg' }} />
             {taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
           </div>
           <div>

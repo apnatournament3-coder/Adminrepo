@@ -169,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         if (!cancelled) {
           toast(errorMessage(err), 'error')
-          await supabase.auth.signOut()
+          // Keep session; transient network/profile-read issues should not force logout.
         }
       } finally {
         if (!cancelled) setLoading(false)

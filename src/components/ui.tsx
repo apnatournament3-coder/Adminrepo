@@ -22,9 +22,17 @@ import { Link } from 'react-router-dom'
 import { useCountdown } from '../hooks/useAsync'
 
 export function Logo({ size = 34, wordmark = false }: { size?: number; wordmark?: boolean }) {
+  const [src, setSrc] = useState('/logo.png')
   return (
     <span className="logo-wrap">
-      <img src="/logo.svg" width={size} height={size} alt="Apka Tournament" className="logo-img" />
+      <img
+        src={src}
+        width={size}
+        height={size}
+        alt="Apka Tournament"
+        className="logo-img"
+        onError={() => setSrc('/logo.svg')}
+      />
       {wordmark && (
         <span className="logo-word">
           <b>Apka</b> Tournament
