@@ -230,9 +230,10 @@ export function AdminUsers() {
           <div className="user-detail">
             <div className="user-detail-top">
               <Avatar name={user.username} url={user.avatar_url} size={58} />
-              <div>
+              <div className="user-detail-top-info">
                 <h3>@{user.username}</h3>
-                <p>{user.email} · {user.phone}</p>
+                <p className="user-detail-contact">{user.email}</p>
+                <p className="user-detail-contact">{user.phone}</p>
                 <div className="profile-badges">
                   <Badge tone="info">{user.points} points</Badge>
                   <Badge tone={user.strikes ? 'warn' : 'muted'}>{user.strikes} strikes</Badge>
@@ -244,10 +245,21 @@ export function AdminUsers() {
                   )}
                 </div>
               </div>
-              <div className="user-detail-money">
-                <span>Available</span>
-                <b>{formatINR(wallet.balance)}</b>
-                <small>Locked {formatINR(wallet.locked)}</small>
+              <div className="user-detail-money-box">
+                <span className="udm-label">Available</span>
+                <b className="udm-value">{formatINR(wallet.balance)}</b>
+                <small className="udm-locked">Locked {formatINR(wallet.locked)}</small>
+              </div>
+            </div>
+
+            <div className="detail-section">
+              <h4>User info</h4>
+              <div className="user-info-grid">
+                <div><span>Username</span><b>@{user.username}</b></div>
+                <div><span>Email</span><b className="break-any">{user.email}</b></div>
+                <div><span>Phone number</span><b>{user.phone || '—'}</b></div>
+                <div><span>Full name</span><b>{user.full_name || '—'}</b></div>
+                <div><span>Password</span><b>Not viewable (hidden). Use “Set password (admin)” below to set a new password.</b></div>
               </div>
             </div>
 
