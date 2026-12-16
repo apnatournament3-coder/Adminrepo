@@ -255,6 +255,8 @@ export function WalletPage() {
                     <Input
                       type="number"
                       inputMode="decimal"
+                      name="deposit_amount"
+                      autoComplete="off"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
                       placeholder="Enter amount"
@@ -263,7 +265,14 @@ export function WalletPage() {
                     />
                   </Field>
                   <Field label="UTR / reference number" hint="From your UPI app history">
-                    <Input value={utr} onChange={(e) => setUtr(e.target.value.replace(/\s/g, ''))} placeholder="12 digit UTR" maxLength={22} />
+                    <Input
+                      name="deposit_utr"
+                      autoComplete="off"
+                      value={utr}
+                      onChange={(e) => setUtr(e.target.value.replace(/\s/g, ''))}
+                      placeholder="12 digit UTR"
+                      maxLength={22}
+                    />
                   </Field>
                 </div>
                 <Field label="Payment screenshot" hint="JPG or PNG showing amount, UTR and receiver">
@@ -302,6 +311,8 @@ export function WalletPage() {
                   <Input
                     type="number"
                     inputMode="decimal"
+                    name="withdraw_amount"
+                    autoComplete="off"
                     value={wAmount}
                     onChange={(e) => setWAmount(e.target.value)}
                     placeholder="Enter amount"
@@ -311,12 +322,21 @@ export function WalletPage() {
                 </Field>
                 <div className="form-two">
                   <Field label="UPI ID">
-                    <Input value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@bank" autoCapitalize="none" />
+                    <Input
+                      name="withdraw_upi"
+                      autoComplete="off"
+                      value={upi}
+                      onChange={(e) => setUpi(e.target.value)}
+                      placeholder="name@bank"
+                      autoCapitalize="none"
+                    />
                   </Field>
                   <Field label="Mobile number linked to UPI">
                     <Input
                       type="tel"
                       inputMode="numeric"
+                      name="withdraw_phone"
+                      autoComplete="tel-national"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       placeholder="10 digit mobile"
