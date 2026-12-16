@@ -158,6 +158,13 @@ export function Dashboard() {
           <b>History</b>
           <small>Every rupee movement</small>
         </Link>
+        {(profile?.can_organise || settings?.enable_user_tournament_create) && (
+          <Link to="/app/create-tournament" className="quick-tile">
+            <span className="quick-icon green"><Trophy size={19} /></span>
+            <b>Create tournament</b>
+            <small>{profile?.can_organise ? 'Organiser' : `Paid ₹${settings?.user_tournament_create_fee ?? 0}`}</small>
+          </Link>
+        )}
         <Link to="/app/support" className="quick-tile">
           <span className="quick-icon purple"><LifeBuoy size={19} /></span>
           <b>Support</b>

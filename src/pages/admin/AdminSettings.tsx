@@ -53,6 +53,8 @@ interface FormState {
   force_update: boolean
   auto_notify: boolean
   logo_tap_admin: boolean
+  enable_user_tournament_create: boolean
+  user_tournament_create_fee: string
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -80,6 +82,8 @@ const blank: FormState = {
   force_update: false,
   auto_notify: true,
   logo_tap_admin: true,
+  enable_user_tournament_create: false,
+  user_tournament_create_fee: '0',
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -122,6 +126,8 @@ export function AdminSettings() {
       force_update: settings.force_update ?? false,
       auto_notify: settings.auto_notify ?? true,
       logo_tap_admin: settings.logo_tap_admin ?? true,
+      enable_user_tournament_create: settings.enable_user_tournament_create ?? false,
+      user_tournament_create_fee: String(settings.user_tournament_create_fee ?? 0),
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -161,6 +167,8 @@ export function AdminSettings() {
         force_update: form.force_update,
         auto_notify: form.auto_notify,
         logo_tap_admin: form.logo_tap_admin,
+        enable_user_tournament_create: form.enable_user_tournament_create,
+        user_tournament_create_fee: Number(form.user_tournament_create_fee || 0),
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -368,6 +376,25 @@ export function AdminSettings() {
           </section>
 
           <section className="card">
+            <div className="card-head"><h2><Wrench size={17} /> User tournament create (paid)</h2><Badge tone={form.enable_user_tournament_create ? 'success' : 'muted'}>{form.enable_user_tournament_create ? 'On' : 'Off'}</Badge></div>
+            <p className="small-copy">
+              When on, any logged-in user can create tournaments using the same create flow (paid). They do not get organiser role/title powers beyond managing their own tournaments.
+            </p>
+            <div className="form">
+              <div className="gateway-row">
+                <div>
+                  <b>Enable “Create your own tournament”</b>
+                  <small>If off, the page is hidden and inaccessible to users.</small>
+                </div>
+                <Switch checked={form.enable_user_tournament_create} onChange={(v) => update('enable_user_tournament_create', v)} label="Enable user tournament create" />
+              </div>
+              <Field label="Creation fee (₹)" hint="Charged from user wallet when they create a tournament (0 = free).">
+                <Input type="number" inputMode="decimal" value={form.user_tournament_create_fee} onChange={(e) => update('user_tournament_create_fee', e.target.value)} min={0} />
+              </Field>
+            </div>
+          </section>
+
+          <section className="card">
             <div className="card-head"><h2><Download size={17} /> App updates</h2><Badge tone="info">In-app updater</Badge></div>
             <p className="small-copy">
               Players below the latest version can use "Check for updates" in Settings. Players below the minimum version
@@ -449,6 +476,7 @@ export function AdminSettings() {
             <div className="card-head"><h2><Settings2 size={17} /> Platform state</h2></div>
             <ul className="side-list">
               <li><span>Mode</span><b>{settings?.maintenance_mode ? 'Maintenance' : 'Live'}</b></li>
+              <li><span>User create</span><b>{settings?.enable_user_tournament_create ? `On (${formatINR(settings?.user_tournament_create_fee ?? 0)})` : 'Off'}</b></li>
               <li><span>Min deposit</span><b>{formatINR(settings?.min_deposit)}</b></li>
               <li><span>Min withdrawal</span><b>{formatINR(settings?.min_withdrawal)}</b></li>
               <li><span>UPI</span><b>{settings?.upi_id || 'Not set'}</b></li>

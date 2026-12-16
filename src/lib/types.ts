@@ -262,6 +262,8 @@ export interface AppSettings {
   force_update: boolean
   auto_notify: boolean
   logo_tap_admin: boolean
+  enable_user_tournament_create: boolean
+  user_tournament_create_fee: number
   updated_at: string
 }
 

@@ -27,7 +27,7 @@ const defaultRules = `1. Join the room with the exact in-game name and UID you r
 6. If the result is not approved within 6 hours of the start time, the match is cancelled and every entry fee is refunded automatically.
 7. Admin decisions on cheating and disputes are final.`
 
-export function CreateTournament() {
+export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } = {}) {
   const { profile, settings, refreshWallet } = useAuth()
   const { toast, success } = useToast()
   const navigate = useNavigate()
@@ -127,8 +127,21 @@ export function CreateTournament() {
   if (loading) {
     return (
       <div className="stack">
-        <PageHead title="Create tournament" back="/organiser" />
+        <PageHead title="Create tournament" back={backTo} />
         <Spinner label="Loading games" />
+      </div>
+    )
+  }
+
+  const canCreateHere = Boolean(profile?.can_organise || settings?.enable_user_tournament_create)
+  if (!canCreateHere) {
+    return (
+      <div className="stack">
+        <PageHead title="Create tournament" back={backTo} />
+        <Alert tone="danger" title="Not available">
+          Creating tournaments is currently turned off by the admin.
+        </Alert>
+        <Link to={backTo} className="btn btn-outline">Go back</Link>
       </div>
     )
   }
@@ -138,11 +151,16 @@ export function CreateTournament() {
       <PageHead
         title="Create tournament"
         sub="Set the match, slots and fee. Start time must be at least 10 minutes ahead."
-        back="/organiser"
+        back={backTo}
       />
 
       {settings?.maintenance_mode && (
         <Alert tone="warn" title="Maintenance mode is active">Creating tournaments is paused until admin turns it off.</Alert>
+      )}
+      {!profile?.can_organise && settings?.enable_user_tournament_create && (settings?.user_tournament_create_fee ?? 0) > 0 && (
+        <Alert tone="info" title="Creation fee">
+          A creation fee of {formatINR(settings?.user_tournament_create_fee ?? 0)} will be deducted from your wallet when you create this tournament.
+        </Alert>
       )}
       {error && <Alert tone="danger">{error}</Alert>}
 

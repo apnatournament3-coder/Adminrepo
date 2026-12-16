@@ -67,6 +67,7 @@ export function App() {
                 <Route path="/app/notifications" element={<NotificationsPage />} />
                 <Route path="/app/support" element={<SupportPage />} />
                 <Route path="/app/settings" element={<SettingsPage />} />
+                <Route path="/app/create-tournament" element={<CreateTournament backTo="/app" />} />
 
                 <Route path="/organiser" element={<RoleGate role="organiser" />}>
                   <Route index element={<OrganiserDesk />} />
