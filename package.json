@@ -1,7 +1,7 @@
 {
   "name": "apka-tournament",
   "private": true,
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Apka Tournament — competitive gaming tournaments with wallet, organiser, checker and admin panels.",
   "type": "module",
   "scripts": {
