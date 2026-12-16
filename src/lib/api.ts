@@ -114,17 +114,31 @@ async function getPublicProfiles(ids: string[]): Promise<Map<string, PublicProfi
 }
 
 export async function hydrateTournaments(rows: Row[]): Promise<Tournament[]> {
-  if (!rows.length) return []
-  const [games] = await Promise.all([getGames(true)])
-  const gameMap = new Map(games.map((g) => [g.id, g]))
+  const gameIds = [...new Set(rows.map((r) => r.game_id).filter(Boolean))]
+  const { data: games } = await supabase.from('games').select('*').in('id', gameIds)
+  const gameMap = new Map<string, Game>((games ?? []).map((g) => [g.id, toGame(g)]))
   const people = await getPublicProfiles(
     rows.flatMap((r) => [r.organiser_id, r.winner_id]).filter(Boolean) as string[],
   )
+  const promoMap = new Map<string, string>()
+  if (rows.length) {
+    const ids = rows.map((r) => r.id as string)
+    const { data: promos } = await supabase
+      .from('tournament_promotions')
+      .select('tournament_id, ends_at')
+      .in('tournament_id', ids)
+      .gt('ends_at', new Date().toISOString())
+    for (const p of promos ?? []) {
+      const cur = promoMap.get(p.tournament_id)
+      if (!cur || new Date(p.ends_at) > new Date(cur)) promoMap.set(p.tournament_id, p.ends_at)
+    }
+  }
   return rows.map((row) => {
     const t = toTournament(row)
     t.game = gameMap.get(t.game_id) ?? null
     t.organiser = people.get(t.organiser_id) ?? null
     t.winner = t.winner_id ? people.get(t.winner_id) ?? null : null
+    ;(t as any).promoted_until = promoMap.get(t.id) ?? null
     return t
   })
 }
