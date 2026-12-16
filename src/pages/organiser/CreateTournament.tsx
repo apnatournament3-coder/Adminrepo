@@ -128,12 +128,12 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
 
   useEffect(() => {
     if (loading) return
-    const allowed = Boolean(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments))
+    const allowed = Boolean(profile?.can_organise || settings?.enable_user_tournament_create)
     if (!allowed) {
-      toast('Creating tournaments is currently not available for your account.', 'error')
+      toast('Creating tournaments is currently not available.', 'error')
       navigate(backTo, { replace: true })
     }
-  }, [loading, profile?.can_organise, settings?.enable_user_tournament_create, profile?.can_create_user_tournaments, backTo, navigate, toast])
+  }, [loading, profile?.can_organise, settings?.enable_user_tournament_create, backTo, navigate, toast])
 
   if (loading) {
     return (
@@ -144,13 +144,13 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
     )
   }
 
-  const canCreateHere = Boolean(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments))
+  const canCreateHere = Boolean(profile?.can_organise || settings?.enable_user_tournament_create)
   if (!canCreateHere) {
     return (
       <div className="stack">
         <PageHead title="Create tournament" back={backTo} />
         <Alert tone="danger" title="Not available">
-          Creating tournaments is currently turned off by the admin for your account.
+          Creating tournaments is currently turned off by the admin.
         </Alert>
         <Link to={backTo} className="btn btn-outline">Go back</Link>
       </div>

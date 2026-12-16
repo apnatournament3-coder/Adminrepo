@@ -29,7 +29,7 @@ export function Dashboard() {
   const [showPromo, setShowPromo] = useState(false)
 
   useEffect(() => {
-    if (!settings?.enable_user_tournament_create || !profile?.can_create_user_tournaments) return
+    if (!settings?.enable_user_tournament_create) return
     if (profile?.can_organise) return
     if (settings?.promo_show_always) {
       setShowPromo(true)
@@ -38,7 +38,7 @@ export function Dashboard() {
     const key = 'hideCreatePromoSession'
     if (sessionStorage.getItem(key)) return
     setShowPromo(true)
-  }, [settings?.enable_user_tournament_create, settings?.promo_show_always, profile?.can_create_user_tournaments, profile?.can_organise])
+  }, [settings?.enable_user_tournament_create, settings?.promo_show_always, profile?.can_organise])
 
   const { data, loading, error, reload } = useAsync(async () => {
     if (!profile) return null
@@ -199,7 +199,7 @@ export function Dashboard() {
           <b>History</b>
           <small>Every rupee movement</small>
         </Link>
-        {(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments)) && (
+        {(profile?.can_organise || settings?.enable_user_tournament_create) && (
           <Link to="/app/create-tournament" className="quick-tile">
             <span className="quick-icon green"><Trophy size={19} /></span>
             <b>Create tournament</b>
