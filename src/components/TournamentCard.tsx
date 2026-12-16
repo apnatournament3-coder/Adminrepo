@@ -44,9 +44,12 @@ export function TournamentCard({
         )}
         <div className="t-banner-top">
           <Badge tone="dark">{tournament.game?.name ?? 'Game'}</Badge>
-          <span className={`status-pill status-${meta.tone}`}>
-            {tournament.status === 'live' && <i className="dot" />}
-            {meta.label}
+          <span style={{display:'flex',gap:6}}>
+            {tournament.promoted_until && new Date(tournament.promoted_until) > new Date() && <Badge tone="gold">Promoted</Badge>}
+            <span className={`status-pill status-${meta.tone}`}>
+              {tournament.status === 'live' && <i className="dot" />}
+              {meta.label}
+            </span>
           </span>
         </div>
         <div className="t-banner-bottom">

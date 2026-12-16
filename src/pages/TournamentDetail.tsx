@@ -37,6 +37,7 @@ import {
   reportAndBanCheater,
   organiserSetCheckin,
   organiserStartMatch,
+  promoteTournament,
   getParticipants,
   getPayouts,
   getRoomCredentials,
@@ -815,6 +816,22 @@ export function TournamentDetail() {
                   <b>{joinPassword.data}</b>
                   <CopyButton value={joinPassword.data} />
                 </div>
+              )}
+              {!['completed','cancelled'].includes(tournament.status) && (
+                <Button size="sm" variant="outline" block loading={matchBusy==='boost'} onClick={async () => {
+                  setMatchBusy('boost')
+                  try {
+                    const res = await promoteTournament(tournament.id)
+                    success(`Boosted! Top for 30 minutes (until ${new Date(res.ends_at).toLocaleTimeString()}).`)
+                    await reload()
+                  } catch (err) {
+                    toast(errorMessage(err), 'error')
+                  } finally {
+                    setMatchBusy(null)
+                  }
+                }}>
+                  Boost to top (₹10 / 30 min)
+                </Button>
               )}
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>
                 <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}

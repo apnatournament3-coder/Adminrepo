@@ -150,7 +150,14 @@ export async function getTournaments(filters: TournamentFilters = {}): Promise<T
   if (filters.search) query = query.ilike('title', `%${filters.search}%`)
   const { data, error } = await query
   if (error) fail(error)
-  return hydrateTournaments(data ?? [])
+  const list = await hydrateTournaments(data ?? [])
+  list.sort((a, b) => {
+    const ap = a.promoted_until && new Date(a.promoted_until) > new Date() ? 1 : 0
+    const bp = b.promoted_until && new Date(b.promoted_until) > new Date() ? 1 : 0
+    if (ap !== bp) return bp - ap
+    return new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
+  })
+  return list
 }
 
 export async function getTournament(id: string, userId?: string): Promise<Tournament | null> {
@@ -495,6 +502,10 @@ export async function submitTournamentResult(input: {
 
 export async function cancelTournament(tournamentId: string, reason: string) {
   await rpc('cancel_tournament', { p_tournament: tournamentId, p_reason: reason })
+}
+
+export async function promoteTournament(tournamentId: string): Promise<{ ends_at: string }> {
+  return rpc<{ ends_at: string }>('promote_tournament', { p_tournament: tournamentId })
 }
 
 export async function organiserSetCheckin(participantId: string, checked: boolean) {
