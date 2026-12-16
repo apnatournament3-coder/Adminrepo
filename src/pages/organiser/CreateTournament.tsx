@@ -135,13 +135,13 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
     )
   }
 
-  const canCreateHere = Boolean(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments))
+  const canCreateHere = Boolean(profile?.can_organise || settings?.enable_user_tournament_create)
   if (!canCreateHere) {
     return (
       <div className="stack">
         <PageHead title="Create tournament" back={backTo} />
         <Alert tone="danger" title="Not available">
-          Creating tournaments is currently turned off by the admin for your account.
+          Creating tournaments is currently turned off by the admin.
         </Alert>
         <Link to={backTo} className="btn btn-outline">Go back</Link>
       </div>

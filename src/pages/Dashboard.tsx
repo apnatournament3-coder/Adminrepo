@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -14,16 +14,27 @@ import {
   Users,
   Wallet as WalletIcon,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getGames, getMyEntries, getMyTransactions, getTournaments } from '../lib/api'
 import { useAsync } from '../hooks/useAsync'
-import { Alert, Badge, Button, Countdown, Empty, PageHead, Progress, Spinner, StatCard } from '../components/ui'
+import { Alert, Badge, Button, Countdown, Empty, Modal, PageHead, Progress, Spinner, StatCard } from '../components/ui'
 import { TournamentCard } from '../components/TournamentCard'
 import { cn, formatDateTime, formatINR, gameTone } from '../lib/utils'
 import type { Game } from '../lib/types'
 
 export function Dashboard() {
   const { profile, wallet, settings } = useAuth()
+  const navigate = useNavigate()
+  const [showPromo, setShowPromo] = useState(false)
+
+  useEffect(() => {
+    if (!settings?.enable_user_tournament_create) return
+    if (profile?.can_organise) return
+    const key = 'hideCreatePromoSession'
+    if (sessionStorage.getItem(key)) return
+    setShowPromo(true)
+  }, [settings?.enable_user_tournament_create, profile?.can_organise])
 
   const { data, loading, error, reload } = useAsync(async () => {
     if (!profile) return null
@@ -62,6 +73,32 @@ export function Dashboard() {
 
   return (
     <div className="stack">
+      <Modal
+        open={showPromo}
+        onClose={() => {
+          sessionStorage.setItem('hideCreatePromoSession', '1')
+          setShowPromo(false)
+        }}
+        title="Create your own tournament"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => {
+              sessionStorage.setItem('hideCreatePromoSession', '1')
+              setShowPromo(false)
+            }}>Close</Button>
+            <Button onClick={() => {
+              sessionStorage.setItem('hideCreatePromoSession', '1')
+              setShowPromo(false)
+              navigate('/app/create-tournament')
+            }}>Create now</Button>
+          </>
+        }
+      >
+        <p>Create and run your own tournament (paid). Share with friends and manage it from the app.</p>
+        {settings?.user_tournament_create_fee != null && settings.user_tournament_create_fee > 0 && (
+          <p className="small-copy">Creation fee: {formatINR(settings.user_tournament_create_fee)} (from wallet).</p>
+        )}
+      </Modal>
       <PageHead
         title={`Ready, ${profile?.username ?? 'player'}?`}
         sub="Your next clutch is one tap away."
@@ -158,7 +195,7 @@ export function Dashboard() {
           <b>History</b>
           <small>Every rupee movement</small>
         </Link>
-        {(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments)) && (
+        {(profile?.can_organise || settings?.enable_user_tournament_create) && (
           <Link to="/app/create-tournament" className="quick-tile">
             <span className="quick-icon green"><Trophy size={19} /></span>
             <b>Create tournament</b>
