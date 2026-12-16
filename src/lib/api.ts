@@ -141,6 +141,7 @@ export async function getTournaments(filters: TournamentFilters = {}): Promise<T
   let query = supabase
     .from('tournaments')
     .select('*')
+    .eq('is_private', false)
     .order('start_time', { ascending: true })
     .limit(filters.limit ?? 100)
   if (filters.status?.length) query = query.in('status', filters.status)
@@ -446,6 +447,7 @@ export async function createTournament(input: CreateTournamentInput & {
   splitOrganiser?: number
   splitChecker?: number
   splitAdmin?: number
+  isPrivate?: boolean
 }): Promise<{ id: string }> {
   return rpc<{ id: string }>('create_tournament', {
     p_game: input.gameId,
@@ -463,6 +465,7 @@ export async function createTournament(input: CreateTournamentInput & {
     p_split_organiser: input.splitOrganiser ?? null,
     p_split_checker: input.splitChecker ?? null,
     p_split_admin: input.splitAdmin ?? null,
+    p_is_private: input.isPrivate ?? false,
   })
 }
 

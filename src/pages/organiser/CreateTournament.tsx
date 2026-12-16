@@ -16,7 +16,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { createTournament, getGames } from '../../lib/api'
 import { useAsync } from '../../hooks/useAsync'
-import { Alert, Badge, Button, Field, Input, PageHead, Select, Spinner, Textarea } from '../../components/ui'
+import { Alert, Badge, Button, Field, Input, PageHead, Select, Spinner, Switch, Textarea } from '../../components/ui'
 import { cn, errorMessage, formatDateTime, formatINR, gameTone, minStartTime } from '../../lib/utils'
 
 const defaultRules = `1. Join the room with the exact in-game name and UID you registered.
@@ -43,6 +43,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const [rules, setRules] = useState(defaultRules)
   const [custom, setCustom] = useState('')
   const [joinPassword, setJoinPassword] = useState('')
+  const [isPrivate, setIsPrivate] = useState(false)
   const [useCustomSplits, setUseCustomSplits] = useState(false)
   const [splitW, setSplitW] = useState('40')
   const [splitO, setSplitO] = useState('20')
@@ -109,6 +110,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
         rules,
         customRules: custom.trim() || null,
         joinPassword: profile?.can_set_tournament_password && joinPassword.trim() ? joinPassword.trim() : undefined,
+        isPrivate,
         ...splits,
       })
       await refreshWallet()
@@ -218,6 +220,13 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
                   <Input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="e.g. 1234" maxLength={40} />
                 </Field>
               )}
+              <div className="gateway-row">
+                <div>
+                  <b>Private tournament</b>
+                  <small>Not shown in public lists. Share the link with friends to join.</small>
+                </div>
+                <Switch checked={isPrivate} onChange={setIsPrivate} label="Private tournament" />
+              </div>
             </div>
           </section>
 
