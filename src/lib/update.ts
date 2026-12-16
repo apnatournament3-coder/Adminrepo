@@ -38,6 +38,27 @@ export async function checkForUpdate(settings: AppSettings | null): Promise<Upda
   return getUpdateStatus(settings, await getCurrentAppVersion())
 }
 
+export function openUpdateUrl(url: string) {
+  if (!url) return
+  if (Capacitor.isNativePlatform()) {
+    // Navigating the WebView to an external URL makes Capacitor hand it to the
+    // system browser/downloader. window.open does not open external APK links
+    // reliably inside the Android WebView.
+    window.location.assign(url)
+    return
+  }
+  const opened = window.open(url, '_blank')
+  if (opened) {
+    try {
+      opened.opener = null
+    } catch {
+      /* cross-origin */
+    }
+    return
+  }
+  window.location.assign(url)
+}
+
 type UpdateListener = (status: UpdateStatus) => void
 let updateListener: UpdateListener | null = null
 

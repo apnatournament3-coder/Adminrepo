@@ -4,6 +4,7 @@ import { getSettings } from '../lib/api'
 import {
   getCurrentAppVersion,
   getUpdateStatus,
+  openUpdateUrl,
   registerUpdateModal,
   type UpdateStatus,
 } from '../lib/update'
@@ -79,7 +80,7 @@ export function UpdateGate() {
           <span>Latest: <b>{status.latest}</b></span>
         </div>
         <div className="update-actions">
-          <a className="btn btn-primary btn-lg btn-block" href={status.url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); window.open(status.url, '_blank'); }}>
+          <a className="btn btn-primary btn-lg btn-block" href={status.url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); openUpdateUrl(status.url); }}>
             <Download size={18} /> Download update
           </a>
           {!mustUpdate ? (
