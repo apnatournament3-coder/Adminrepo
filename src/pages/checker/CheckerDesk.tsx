@@ -32,9 +32,10 @@ export function CheckerDesk() {
   }, [profile?.id])
 
   const stats = useMemo(() => {
-    const queue = data?.queue ?? []
-    const awaiting = queue.filter((t) => t.status === 'awaiting_verification' && !t.is_private)
-    const disputed = queue.filter((t) => t.status === 'disputed' && !t.is_private)
+    // Private tournaments are admin-only; keep them out of the checker queue entirely.
+    const queue = (data?.queue ?? []).filter((t) => !t.is_private)
+    const awaiting = queue.filter((t) => t.status === 'awaiting_verification')
+    const disputed = queue.filter((t) => t.status === 'disputed')
     const pool = awaiting.reduce((s, t) => s + t.entry_fee * t.joined_count, 0)
     return { queue, awaiting, disputed, pool, checks: data?.checks ?? [] }
   }, [data])
@@ -73,7 +74,7 @@ export function CheckerDesk() {
         {stats.queue.length ? (
           <div className="checker-queue">
             {stats.queue.map((t) => {
-              const deadline = new Date(new Date(t.start_time).getTime() + 3600_000).toISOString()
+              const deadline = new Date(new Date(t.start_time).getTime() + 21600_000).toISOString()
               return (
                 <Link to={`/checker/review/${t.id}`} key={t.id} className="checker-card">
                   <div className="checker-card-top">

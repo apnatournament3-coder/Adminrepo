@@ -20,6 +20,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import {
   adminResolveDispute,
+  adminSetTournamentPrivate,
   cancelTournament,
   getParticipants,
   getPayouts,
@@ -57,6 +58,7 @@ export function AdminTournaments() {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Tournament | null>(null)
   const [shotUrl, setShotUrl] = useState<string | null>(null)
+  const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [cancelOpen, setCancelOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -82,9 +84,13 @@ export function AdminTournaments() {
 
   useEffect(() => {
     setShotUrl(null)
+    setVideoUrl(null)
     setReason('')
     if (selected?.proof_screenshot_url) {
       mediaUrl(selected.proof_screenshot_url, 'proofs').then(setShotUrl).catch(() => setShotUrl(null))
+    }
+    if (selected?.proof_video_url) {
+      mediaUrl(selected.proof_video_url, 'videos').then(setVideoUrl).catch(() => setVideoUrl(null))
     }
   }, [selected?.id])
 
@@ -267,6 +273,24 @@ export function AdminTournaments() {
               <div><span>Collected pool</span><b>{formatINR(pool)}</b></div>
               <div><span>Winner prize</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
               <div><span>Winner</span><b>{selected.winner ? `@${selected.winner.username}` : 'Not declared'}</b></div>
+              <div>
+                <span>Verification</span>
+                <b>{selected.is_private ? 'Private · admin only' : 'Public · checker/admin'}</b>
+                {!['completed', 'cancelled'].includes(selected.status) && (
+                  <button
+                    className="inline-link"
+                    onClick={() =>
+                      run(
+                        'privacy',
+                        () => adminSetTournamentPrivate(selected.id, !selected.is_private),
+                        selected.is_private ? 'Tournament is now public.' : 'Tournament is now private (admin verified).',
+                      )
+                    }
+                  >
+                    {selected.is_private ? 'Make public' : 'Make private'}
+                  </button>
+                )}
+              </div>
             </div>
 
             {selected.status === 'disputed' && (
@@ -294,9 +318,13 @@ export function AdminTournaments() {
               <div className="proof-info">
                 <b>Result proof</b>
                 {selected.proof_video_url ? (
-                  <a href={selected.proof_video_url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-                    <PlayCircle size={15} /> Full match recording
-                  </a>
+                  videoUrl ? (
+                    <a href={videoUrl} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                      <PlayCircle size={15} /> Full match recording
+                    </a>
+                  ) : (
+                    <span className="muted-note">Preparing recording…</span>
+                  )
                 ) : (
                   <span className="muted-note">No recording link submitted.</span>
                 )}
@@ -305,7 +333,7 @@ export function AdminTournaments() {
                 {selected.result_note && <p>{selected.result_note}</p>}
                 {selected.status === 'awaiting_verification' && (
                   <div className="deadline-note">
-                    <Clock size={13} /> Auto-refund deadline: {formatDateTime(new Date(new Date(selected.start_time).getTime() + 3600_000).toISOString())}
+                    <Clock size={13} /> Auto-refund deadline: {formatDateTime(new Date(new Date(selected.start_time).getTime() + 21600_000).toISOString())}
                   </div>
                 )}
               </div>

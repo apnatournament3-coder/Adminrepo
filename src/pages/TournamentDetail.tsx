@@ -110,6 +110,7 @@ export function TournamentDetail() {
   const [revealTick, setRevealTick] = useState(0)
   const [revealFetched, setRevealFetched] = useState(false)
   const [proofUrl, setProofUrl] = useState<string | null>(null)
+  const [proofVideoUrl, setProofVideoUrl] = useState<string | null>(null)
   const popupShown = useRef(false)
 
   const { data, loading, error, reload } = useAsync(async () => {
@@ -168,6 +169,11 @@ export function TournamentDetail() {
   }, [tournament?.proof_screenshot_url, privileged])
 
   useEffect(() => {
+    if (!tournament?.proof_video_url || !privileged) return
+    mediaUrl(tournament.proof_video_url, 'videos').then(setProofVideoUrl).catch(() => setProofVideoUrl(null))
+  }, [tournament?.proof_video_url, privileged])
+
+  useEffect(() => {
     if (
       creds.data?.revealed &&
       joined &&
@@ -219,9 +225,11 @@ export function TournamentDetail() {
   const admAmount = Math.round((pool * admShare) / 100)
   const canAfford = wallet.balance >= tournament.entry_fee
   const joinOpenNow = tournament.status === 'upcoming' && !started && !joined && !banned && !settings?.maintenance_mode
-  const resultWindow = started && secondsToStart > -3600 && ['live', 'full', 'upcoming'].includes(tournament.status)
+  const resultWindow = started && secondsToStart > -21600 && ['live', 'full', 'upcoming'].includes(tournament.status)
   const credWindow = started && secondsToStart > -900 && ['upcoming', 'full', 'live'].includes(tournament.status)
   const canEditCreds = !started && ['upcoming', 'full'].includes(tournament.status)
+  const checkInOpen = !tournament.started_at && secondsToStart <= 600 && secondsToStart > -300 && ['upcoming', 'full'].includes(tournament.status)
+  const canStartNow = secondsToStart <= 600 && secondsToStart > -300
   const canReportUnfair = tournament.ended_at && (Date.now() - new Date(tournament.ended_at).getTime()) < 10*60*60*1000 && (isOwner || checkerOn || adminOn)
 
   const openJoin = () => {
@@ -278,7 +286,7 @@ export function TournamentDetail() {
     try {
       const compressed = await compressImage(proofFile)
       const proofPath = await uploadPrivate('proofs', compressed, profile.id, 'result-')
-      const videoPath = await uploadPrivate('proofs', videoFile, profile.id, 'video-')
+      const videoPath = await uploadPrivate('videos', videoFile, profile.id, 'video-')
       await submitTournamentResult({
         tournamentId: tournament.id,
         winnerUserId: winnerId,
@@ -527,7 +535,7 @@ export function TournamentDetail() {
                         <div className="player-main">
                           <b
                             className={cn(isOwner && 'clickable-name', p.checked_in && 'name-checked')}
-                            onClick={isOwner && !tournament.started_at && !['cancelled','completed'].includes(tournament.status) && matchBusy !== p.id ? async () => {
+                            onClick={isOwner && checkInOpen && matchBusy !== p.id ? async () => {
                               setMatchBusy(p.id)
                               try {
                                 await organiserSetCheckin(p.id, !p.checked_in)
@@ -548,7 +556,7 @@ export function TournamentDetail() {
                           <button
                             type="button"
                             className={cn('check-pill', p.checked_in && 'done')}
-                            disabled={matchBusy === p.id || !!tournament.started_at || tournament.status === 'cancelled' || tournament.status === 'completed'}
+                            disabled={matchBusy === p.id || !checkInOpen}
                             onClick={async () => {
                               setMatchBusy(p.id)
                               try {
@@ -593,9 +601,13 @@ export function TournamentDetail() {
                   <b>Winner: {tournament.winner?.username ?? '—'}</b>
                   <span>Submitted {formatDateTime(tournament.result_submitted_at)}</span>
                   {tournament.proof_video_url && (
-                    <a href={tournament.proof_video_url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-                      <PlayCircle size={16} /> Open full recording
-                    </a>
+                    proofVideoUrl ? (
+                      <a href={proofVideoUrl} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                        <PlayCircle size={16} /> Open full recording
+                      </a>
+                    ) : (
+                      <span className="muted-note"><PlayCircle size={14} /> Video processing…</span>
+                    )
                   )}
                   {tournament.result_note && <p>{tournament.result_note}</p>}
                 </div>
@@ -793,7 +805,7 @@ export function TournamentDetail() {
               </Button>
               {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details are locked after start time.</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
-                <Button size="sm" variant="primary" block loading={matchBusy==='start'} onClick={async () => {
+                <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
                   setMatchBusy('start')
                   try { await organiserStartMatch(tournament.id); success('Match started.'); await reload() } catch (err) { toast(errorMessage(err), 'error') } finally { setMatchBusy(null) }
                 }}>

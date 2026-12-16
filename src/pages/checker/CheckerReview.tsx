@@ -43,6 +43,7 @@ export function CheckerReview() {
   const { toast, success } = useToast()
 
   const [shotUrl, setShotUrl] = useState<string | null>(null)
+  const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [approving, setApproving] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
@@ -62,7 +63,7 @@ export function CheckerReview() {
 
   const t = data?.t
   const deadline = useMemo(
-    () => (t ? new Date(new Date(t.start_time).getTime() + 3600_000).toISOString() : null),
+    () => (t ? new Date(new Date(t.start_time).getTime() + 21600_000).toISOString() : null),
     [t?.start_time],
   )
   const secondsLeft = useCountdown(deadline)
@@ -82,6 +83,11 @@ export function CheckerReview() {
     if (!t?.proof_screenshot_url) return
     mediaUrl(t.proof_screenshot_url, 'proofs').then(setShotUrl).catch(() => setShotUrl(null))
   }, [t?.proof_screenshot_url])
+
+  useEffect(() => {
+    if (!t?.proof_video_url) return
+    mediaUrl(t.proof_video_url, 'videos').then(setVideoUrl).catch(() => setVideoUrl(null))
+  }, [t?.proof_video_url])
 
   const approve = async () => {
     if (!t) return
@@ -230,9 +236,13 @@ export function CheckerReview() {
                   <b>Organiser submitted a recording link</b>
                   <small>{t.proof_video_url}</small>
                 </div>
-                <a href={t.proof_video_url} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
-                  Watch <ExternalLink size={14} />
-                </a>
+                {videoUrl ? (
+                  <a href={videoUrl} target="_blank" rel="noreferrer" className="btn btn-outline btn-sm">
+                    Watch <ExternalLink size={14} />
+                  </a>
+                ) : (
+                  <small className="muted-note">Preparing video…</small>
+                )}
               </div>
             ) : (
               <Alert tone="danger">No recording was submitted. Approving without a full recording is not allowed by policy.</Alert>

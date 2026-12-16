@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { getMyNotifications, markNotificationsRead } from '../lib/api'
+import { getMyNotifications, markNotificationRead, markNotificationsRead } from '../lib/api'
 import { useAsync } from '../hooks/useAsync'
 import { Badge, Button, Empty, PageHead, Spinner, Tabs } from '../components/ui'
 import { errorMessage, timeAgo } from '../lib/utils'
@@ -77,7 +77,10 @@ export function NotificationsPage() {
 
   const openNotification = (n: Notification) => {
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)))
-    if (!n.read) setUnread((prev) => Math.max(0, prev - 1))
+    if (!n.read) {
+      setUnread((prev) => Math.max(0, prev - 1))
+      markNotificationRead(n.id).catch(() => null)
+    }
   }
 
   return (

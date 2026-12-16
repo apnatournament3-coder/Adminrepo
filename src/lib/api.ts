@@ -339,6 +339,10 @@ export async function markNotificationsRead(): Promise<void> {
   await rpc('mark_notifications_read')
 }
 
+export async function markNotificationRead(id: number): Promise<void> {
+  await rpc('mark_notification_read', { p_id: id })
+}
+
 export function subscribeToNotifications(userId: string, onInsert: (n: Notification) => void) {
   const channel = supabase
     .channel(`notify-${userId}`)
@@ -472,6 +476,10 @@ export async function organiserEndMatch(tournamentId: string) {
 
 export async function reportAndBanCheater(tournamentId: string, playerUserId: string, reason: string, penaliseOrganiser = false) {
   await rpc('report_and_ban_cheater', { p_tournament: tournamentId, p_player: playerUserId, p_reason: reason, p_penalise_organiser: penaliseOrganiser })
+}
+
+export async function adminSetTournamentPrivate(tournamentId: string, isPrivate: boolean) {
+  await rpc('admin_set_tournament_private', { p_tournament: tournamentId, p_private: isPrivate })
 }
 
 export async function verifyTournament(tournamentId: string, approve: boolean, reason: string) {
@@ -737,7 +745,7 @@ export async function uploadPublic(bucket: 'avatars' | 'banners', file: File, us
 }
 
 export async function uploadPrivate(
-  bucket: 'receipts' | 'proofs',
+  bucket: 'receipts' | 'proofs' | 'videos',
   file: File,
   userId: string,
   prefix = '',
@@ -755,7 +763,7 @@ export async function uploadPrivate(
 
 const signedCache = new Map<string, string>()
 
-export async function mediaUrl(value: string | null | undefined, bucket: 'receipts' | 'proofs') {
+export async function mediaUrl(value: string | null | undefined, bucket: 'receipts' | 'proofs' | 'videos') {
   if (!value) return null
   if (/^https?:\/\//i.test(value)) return value
   const key = `${bucket}:${value}`

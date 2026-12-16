@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, MailCheck } from 'lucide-react'
 import { AuthShell } from '../../components/AppShell'
@@ -8,6 +8,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { forgotPassword, signUp } from '../../lib/auth'
 import { privacyPolicy, terms } from '../../lib/legal'
+import { getSettings } from '../../lib/api'
+import type { AppSettings } from '../../lib/types'
 import { errorMessage, validateEmail, validatePhone, validateUsername } from '../../lib/utils'
 
 export function Register() {
@@ -25,6 +27,11 @@ export function Register() {
   const [error, setError] = useState('')
   const [legal, setLegal] = useState<'terms' | 'privacy' | null>(null)
   const [emailSent, setEmailSent] = useState(false)
+  const [policy, setPolicy] = useState<AppSettings | null>(null)
+
+  useEffect(() => {
+    getSettings().then(setPolicy).catch(() => null)
+  }, [])
 
   if (session) return <Navigate to="/app" replace />
 
@@ -151,7 +158,7 @@ export function Register() {
         footer={<Button onClick={() => setLegal(null)}>Done</Button>}
       >
         <div className="legal-scroll">
-          <pre>{legal === 'privacy' ? privacyPolicy : terms}</pre>
+          <pre>{legal === 'privacy' ? (policy?.privacy_policy || privacyPolicy) : (policy?.terms || terms)}</pre>
         </div>
       </Modal>
     </AuthLayout>
@@ -247,6 +254,11 @@ export function ForgotPassword() {
 }
 
 export function PolicyPage({ mode }: { mode: 'privacy' | 'terms' }) {
+  const [policy, setPolicy] = useState<AppSettings | null>(null)
+  useEffect(() => {
+    getSettings().then(setPolicy).catch(() => null)
+  }, [])
+  const body = mode === 'privacy' ? (policy?.privacy_policy || privacyPolicy) : (policy?.terms || terms)
   return (
     <div className="policy-page">
       <header>
@@ -255,7 +267,7 @@ export function PolicyPage({ mode }: { mode: 'privacy' | 'terms' }) {
       </header>
       <article>
         <h1>{mode === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}</h1>
-        <pre>{mode === 'privacy' ? privacyPolicy : terms}</pre>
+        <pre>{body}</pre>
       </article>
       <footer>
         <Link to="/privacy">Privacy</Link>

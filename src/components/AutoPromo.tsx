@@ -77,7 +77,7 @@ export function AutoPromo() {
       try {
         const { data } = await supabase
           .from('tournaments')
-          .select('id,status,starts_at,created_at,title')
+          .select('id,status,start_time,created_at,title')
           .in('status', ['upcoming', 'full', 'live'])
           .order('created_at', { ascending: false })
           .limit(10)
@@ -113,7 +113,7 @@ export function AutoPromo() {
       window.clearTimeout(initial)
       window.clearInterval(interval)
     }
-  }, [session?.user?.id, location.pathname])
+  }, [session?.user?.id, location.pathname, settings?.auto_notify])
 
   return null
 }
