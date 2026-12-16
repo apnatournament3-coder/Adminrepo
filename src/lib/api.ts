@@ -357,6 +357,38 @@ export function subscribeToNotifications(userId: string, onInsert: (n: Notificat
   }
 }
 
+// ---------------- sessions / devices ----------------
+
+export interface UserSession {
+  session_id: string
+  created_at: string
+  last_active: string
+  device: string | null
+  ip: string | null
+}
+
+export async function mySessions(): Promise<UserSession[]> {
+  const data = await rpc<UserSession[]>('my_sessions')
+  return data ?? []
+}
+
+export async function revokeMySession(sessionId: string): Promise<number> {
+  return rpc<number>('revoke_my_session', { p_session: sessionId })
+}
+
+export async function revokeOtherSessions(keepSessionId: string | null = null): Promise<number> {
+  return rpc<number>('revoke_other_sessions', { p_keep: keepSessionId })
+}
+
+export async function adminUserSessions(userId: string): Promise<UserSession[]> {
+  const data = await rpc<UserSession[]>('admin_user_sessions', { p_user: userId })
+  return data ?? []
+}
+
+export async function adminRevokeUserSessions(userId: string): Promise<number> {
+  return rpc<number>('admin_revoke_user_sessions', { p_user: userId })
+}
+
 // ---------------- profile / roles ----------------
 
 export async function updateProfile(input: { fullName: string; avatarUrl: string | null }) {

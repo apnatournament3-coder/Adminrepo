@@ -214,3 +214,37 @@ export function maskPhone(phone: string) {
 export function clampText(value: string, max: number) {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value
 }
+
+export function deviceLabel(userAgent: string | null | undefined) {
+  if (!userAgent) return 'Unknown device'
+  const ua = userAgent
+  let browser = 'Browser'
+  if (/Edg\//.test(ua)) browser = 'Edge'
+  else if (/OPR\//.test(ua)) browser = 'Opera'
+  else if (/CriOS\//.test(ua)) browser = 'Chrome on iOS'
+  else if (/FxiOS\//.test(ua)) browser = 'Firefox on iOS'
+  else if (/Chrome\//.test(ua)) browser = 'Chrome'
+  else if (/Firefox\//.test(ua)) browser = 'Firefox'
+  else if (/Safari\//.test(ua)) browser = 'Safari'
+  let os = 'Unknown OS'
+  if (/Android/.test(ua)) os = 'Android'
+  else if (/iPhone|iPad|iPod/.test(ua)) os = 'iOS'
+  else if (/Windows/.test(ua)) os = 'Windows'
+  else if (/Mac OS X|Macintosh/.test(ua)) os = 'macOS'
+  else if (/Linux/.test(ua)) os = 'Linux'
+  return `${browser} on ${os}`
+}
+
+export function jwtSessionId(accessToken: string | null | undefined): string | null {
+  if (!accessToken) return null
+  try {
+    const part = accessToken.split('.')[1]
+    if (!part) return null
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+    const payload = JSON.parse(atob(padded)) as { session_id?: string }
+    return payload.session_id ?? null
+  } catch {
+    return null
+  }
+}

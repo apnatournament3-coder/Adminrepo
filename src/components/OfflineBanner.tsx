@@ -1,21 +1,103 @@
 import { useEffect, useState } from 'react'
-import { WifiOff, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw, WifiOff } from 'lucide-react'
+
+declare global {
+  interface Window {
+    __AT_APP_MOUNTED__?: boolean
+    __atHideBootOffline?: () => void
+    __atShowBootOffline?: (kind: 'offline' | 'error') => void
+  }
+}
 
 export function OfflineBanner() {
   const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
+  const [checking, setChecking] = useState(false)
+  const [stillOffline, setStillOffline] = useState(false)
 
   useEffect(() => {
-    const goOffline = () => setOffline(true)
-    const goOnline = () => setOffline(false)
+    // React is alive now: replace the static HTML boot fallback with the in-app overlay.
+    window.__AT_APP_MOUNTED__ = true
+    document.getElementById('boot-offline')?.remove()
+
+    const goOffline = () => {
+      setStillOffline(false)
+      setOffline(true)
+    }
+    const goOnline = () => {
+      setStillOffline(false)
+      setOffline(false)
+    }
+    const networkError = () => {
+      setOffline(true)
+    }
+    const networkOk = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine !== false) setOffline(false)
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setOffline(true)
+      }
+    }
+
     window.addEventListener('offline', goOffline)
     window.addEventListener('online', goOnline)
+    window.addEventListener('app:network-error', networkError)
+    window.addEventListener('app:network-ok', networkOk)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.removeEventListener('offline', goOffline)
       window.removeEventListener('online', goOnline)
+      window.removeEventListener('app:network-error', networkError)
+      window.removeEventListener('app:network-ok', networkOk)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
+  // While the browser claims it is online but requests are failing, probe until
+  // the connection actually works again; the overlay stays until then.
+  useEffect(() => {
+    if (!offline) return
+    if (typeof navigator === 'undefined' || navigator.onLine === false) return
+    let cancelled = false
+    const probe = () => {
+      if (cancelled) return
+      if (navigator.onLine === false) {
+        return
+      }
+      fetch(`/manifest.webmanifest?probe=${Date.now()}`, { cache: 'no-store' })
+        .then((res) => {
+          if (!cancelled && res && res.ok) setOffline(false)
+        })
+        .catch(() => {
+          /* still offline — keep the overlay */
+        })
+    }
+    const id = window.setInterval(probe, 5000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [offline])
+
   if (!offline) return null
+
+  const retry = async () => {
+    if (checking) return
+    setChecking(true)
+    setStillOffline(false)
+    try {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline')
+      const res = await fetch(`/manifest.webmanifest?retry=${Date.now()}`, { cache: 'no-store' })
+      if (!res || !res.ok) throw new Error('offline')
+      setOffline(false)
+      window.location.reload()
+    } catch {
+      setStillOffline(true)
+      window.setTimeout(() => setStillOffline(false), 2500)
+    } finally {
+      setChecking(false)
+    }
+  }
 
   return (
     <div
@@ -23,7 +105,7 @@ export function OfflineBanner() {
         position: 'fixed',
         inset: 0,
         zIndex: 99999,
-        background: '#0b0d14',
+        background: '#07090f',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -53,11 +135,14 @@ export function OfflineBanner() {
           You are offline. Please check your mobile data or Wi‑Fi and try again.
         </p>
         <p style={{ margin: '0 0 24px', opacity: 0.7, lineHeight: 1.5, fontSize: 13 }}>
-          The app will continue automatically when your connection is back.
+          {stillOffline
+            ? 'Still offline. Check your internet connection.'
+            : 'The app will continue automatically when your connection is back.'}
         </p>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={retry}
+          disabled={checking}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -67,12 +152,14 @@ export function OfflineBanner() {
             border: '1px solid rgba(255,255,255,0.2)',
             background: '#2a3050',
             color: '#fff',
-            cursor: 'pointer',
+            cursor: checking ? 'default' : 'pointer',
+            opacity: checking ? 0.65 : 1,
             fontSize: 14,
             fontWeight: 600,
           }}
         >
-          <RefreshCw size={18} /> Retry
+          {checking ? <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} /> : <RefreshCw size={18} />}
+          {checking ? 'Checking…' : 'Retry'}
         </button>
       </div>
     </div>

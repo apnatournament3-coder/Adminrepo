@@ -1972,3 +1972,14 @@ html, body, #root { overflow-x: hidden; }
 }
 .maintenance-screen h2 { font-size: 28px; margin: 0; }
 .maintenance-screen p { max-width: 420px; color: var(--muted); line-height: 1.7; margin: 0; }
+
+/* ===== Logged-in devices / sessions ===== */
+.session-list { display: flex; flex-direction: column; }
+.session-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.session-row:last-child { border-bottom: 0; }
+.session-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.05); color: var(--text-2); flex: none; }
+.session-icon.current { color: var(--brand); background: rgba(215, 255, 99, 0.1); }
+.session-main { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.session-main b { font-size: 12.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.session-main small { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.session-row .btn { flex: none; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -11,6 +11,7 @@ import {
   LogOut,
   Mail,
   Megaphone,
+  MonitorSmartphone,
   Phone,
   Save,
   Settings as SettingsIcon,
@@ -24,16 +25,64 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { toggleMyRole, updateProfile, uploadPublic } from '../lib/api'
+import { mySessions, revokeMySession, revokeOtherSessions, toggleMyRole, updateProfile, uploadPublic } from '../lib/api'
+import type { UserSession } from '../lib/api'
 import { adminChangePassword, adminSetupPassword, adminUnlock, changePassword, compressImage } from '../lib/auth'
 import { Alert, Avatar, Badge, Button, Field, Input, Modal, PageHead, Switch } from '../components/ui'
-import { errorMessage, formatDate, isBanned } from '../lib/utils'
+import { deviceLabel, errorMessage, formatDate, isBanned, jwtSessionId, timeAgo } from '../lib/utils'
 import { getBgMusicOn, getTapSoundOn, setBgMusicOn, setTapSoundOn, applyBgMusic } from '../lib/sound'
 
 export function SettingsPage() {
-  const { profile, settings, refreshProfile, refreshSettings, logout } = useAuth()
+  const { session, profile, settings, refreshProfile, refreshSettings, logout } = useAuth()
   const { success, toast } = useToast()
   const navigate = useNavigate()
+
+  const [sessions, setSessions] = useState<UserSession[] | null>(null)
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [sessionBusy, setSessionBusy] = useState<string | null>(null)
+  const currentSessionId = jwtSessionId(session?.access_token)
+
+  const loadSessions = useCallback(async () => {
+    setSessionsLoading(true)
+    try {
+      setSessions(await mySessions())
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setSessionsLoading(false)
+    }
+  }, [toast])
+
+  useEffect(() => {
+    void loadSessions()
+  }, [loadSessions])
+
+  const logoutSession = async (sessionId: string) => {
+    setSessionBusy(sessionId)
+    try {
+      const n = await revokeMySession(sessionId)
+      success(n > 0 ? 'Device logged out.' : 'That device was already logged out.')
+      await loadSessions()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setSessionBusy(null)
+    }
+  }
+
+  const logoutOtherDevices = async () => {
+    if (!currentSessionId) return
+    setSessionBusy('others')
+    try {
+      const n = await revokeOtherSessions(currentSessionId)
+      success(n > 0 ? `${n} other device${n === 1 ? '' : 's'} logged out.` : 'No other devices were logged in.')
+      await loadSessions()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setSessionBusy(null)
+    }
+  }
 
   const [name, setName] = useState(profile?.full_name ?? '')
   const [profileBusy, setProfileBusy] = useState(false)
@@ -258,6 +307,67 @@ export function SettingsPage() {
             </div>
             <Button type="submit" size="sm" variant="outline" loading={passBusy}>Update password</Button>
           </form>
+          <p className="small-copy">Changing your password logs out your account on all other devices.</p>
+        </section>
+
+        <section className="card">
+          <div className="card-head">
+            <h2><MonitorSmartphone size={17} /> Logged-in devices</h2>
+            {sessions && sessions.length > 0 && <Badge tone="info">{sessions.length} active</Badge>}
+          </div>
+          <p className="small-copy">Devices currently signed in to your account. Log out any device you do not recognise.</p>
+          {sessionsLoading && !sessions ? (
+            <p className="small-copy">Loading devices…</p>
+          ) : !sessions || sessions.length === 0 ? (
+            <p className="small-copy">No active devices found.</p>
+          ) : (
+            <div className="session-list">
+              {sessions.map((s) => {
+                const isCurrent = Boolean(currentSessionId && s.session_id === currentSessionId)
+                return (
+                  <div className="session-row" key={s.session_id}>
+                    <span className={`session-icon ${isCurrent ? 'current' : ''}`}>
+                      <Smartphone size={17} />
+                    </span>
+                    <div className="session-main">
+                      <b>
+                        {deviceLabel(s.device)}
+                        {isCurrent && <Badge tone="success">This device</Badge>}
+                      </b>
+                      <small>Signed in {timeAgo(s.created_at)} · Last active {timeAgo(s.last_active)}</small>
+                      {profile?.is_admin && s.ip && <small>IP address: {s.ip}</small>}
+                    </div>
+                    {!isCurrent && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon={LogOut}
+                        loading={sessionBusy === s.session_id}
+                        disabled={sessionBusy !== null && sessionBusy !== s.session_id}
+                        onClick={() => logoutSession(s.session_id)}
+                      >
+                        Log out
+                      </Button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {currentSessionId && sessions && sessions.length > 1 && (
+            <div className="role-actions" style={{ marginTop: 4 }}>
+              <Button
+                size="sm"
+                variant="danger"
+                icon={LogOut}
+                loading={sessionBusy === 'others'}
+                disabled={sessionBusy !== null && sessionBusy !== 'others'}
+                onClick={logoutOtherDevices}
+              >
+                Log out all other devices
+              </Button>
+            </div>
+          )}
         </section>
 
         <section className="card">

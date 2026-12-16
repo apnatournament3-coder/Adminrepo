@@ -220,6 +220,9 @@ Deno.serve(async (req) => {
       const { error: updateErr } = await admin.auth.admin.updateUserById(profile.id, { password: newPassword })
       if (updateErr) return json({ error: 'Could not update password. Contact support.' }, 500)
 
+      // Force every device/session of this user to log in again with the new password.
+      await admin.rpc('service_revoke_user_sessions', { p_user: profile.id })
+
       await admin.from('notifications').insert({
         user_id: profile.id,
         title: 'Password recovered',
@@ -343,14 +346,17 @@ Deno.serve(async (req) => {
       const { error: upErr } = await admin.auth.admin.updateUserById(targetUserId, { password: newPassword })
       if (upErr) return json({ error: upErr.message || 'Failed to update password.' }, 400)
 
+      // Password reset logs out every device currently logged into that account.
+      const { data: revoked } = await admin.rpc('service_revoke_user_sessions', { p_user: targetUserId })
+
       await admin.from('audit_logs').insert({
         actor_id: user.id,
         action: 'admin_user_password_reset',
         target_type: 'profile',
         target_id: targetUserId,
-        details: { ip },
+        details: { ip, sessions_revoked: revoked ?? 0 },
       })
-      return json({ ok: true })
+      return json({ ok: true, sessions_revoked: revoked ?? 0 })
     }
 
     // ------------------------------------------------------ first-time setup

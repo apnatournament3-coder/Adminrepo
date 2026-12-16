@@ -37,6 +37,30 @@ async function setupNative() {
 void setupNative()
 initSoundSystem()
 
+// Report real network failures / recoveries so the offline overlay can react even
+// when the browser's online flag is unreliable.
+const nativeFetch = window.fetch.bind(window)
+window.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+  nativeFetch(input, init).then(
+    (res) => {
+      window.dispatchEvent(new Event('app:network-ok'))
+      return res
+    },
+    (err) => {
+      if (!(err && (err as Error).name === 'AbortError')) {
+        window.dispatchEvent(new Event('app:network-error'))
+      }
+      throw err
+    },
+  )) as typeof window.fetch
+
+// Offline-capable app shell for the installed web app.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => null)
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

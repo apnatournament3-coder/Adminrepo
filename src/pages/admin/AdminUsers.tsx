@@ -6,6 +6,8 @@ import {
   ChevronRight,
   CircleDollarSign,
   Gamepad2,
+  LogOut,
+  MonitorSmartphone,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -28,11 +30,13 @@ import {
   adminBanUser,
   adminGetWanted,
   adminRemoveWanted,
+  adminRevokeUserSessions,
   adminSearchUsers,
   adminSetRole,
   adminSetTournamentPasswordPermission,
   adminSetCustomSplitsPermission,
   adminUserDetail,
+  adminUserSessions,
 } from '../../lib/api'
 import type { AdminUserRow } from '../../lib/api'
 import { useAsync } from '../../hooks/useAsync'
@@ -50,7 +54,7 @@ import {
   Spinner,
 } from '../../components/ui'
 import { TxnRow } from '../../components/TxnRow'
-import { banLabel, errorMessage, formatDate, formatINR, isBanned } from '../../lib/utils'
+import { banLabel, deviceLabel, errorMessage, formatDate, formatINR, isBanned, timeAgo } from '../../lib/utils'
 
 export function AdminUsers() {
   const { profile: me } = useAuth()
@@ -74,6 +78,7 @@ export function AdminUsers() {
   const { data: rows, loading, error, reload } = useAsync(() => adminSearchUsers(term), [term])
   const wanted = useAsync(() => adminGetWanted(), [])
   const detail = useAsync(async () => (selectedId ? adminUserDetail(selectedId) : null), [selectedId])
+  const sessions = useAsync(async () => (selectedId ? adminUserSessions(selectedId) : null), [selectedId])
 
   const wantedMap = useMemo(
     () => new Map((wanted.data ?? []).map((w) => [w.user_id, w])),
@@ -94,7 +99,7 @@ export function AdminUsers() {
   }, [selectedId])
 
   const refreshAll = async () => {
-    await Promise.all([reload(), detail.reload(), wanted.reload()])
+    await Promise.all([reload(), detail.reload(), wanted.reload(), sessions.reload()])
   }
 
   const run = async (key: string, fn: () => Promise<unknown>, message: string) => {
@@ -475,7 +480,7 @@ export function AdminUsers() {
                       run(
                         'setpw',
                         () => adminSetUserPassword(user.id, newUserPassword),
-                        'Password updated. Tell the user their new password securely.',
+                        'Password updated. All of this user\'s devices were logged out.',
                       )
                     }
                   >
@@ -483,6 +488,45 @@ export function AdminUsers() {
                   </Button>
                   {isSelf && <p className="small-copy">You cannot change your own password from here.</p>}
                 </div>
+              </div>
+            </div>
+
+            <div className="detail-section">
+              <h4><MonitorSmartphone size={15} /> Devices & IP addresses</h4>
+              {sessions.loading && !sessions.data ? (
+                <p className="small-copy">Loading devices…</p>
+              ) : sessions.error ? (
+                <Alert tone="danger">{sessions.error}</Alert>
+              ) : !sessions.data || sessions.data.length === 0 ? (
+                <p className="small-copy">No active devices or sessions.</p>
+              ) : (
+                <div className="session-list">
+                  {sessions.data.map((s) => (
+                    <div className="session-row" key={s.session_id}>
+                      <span className="session-icon"><MonitorSmartphone size={17} /></span>
+                      <div className="session-main">
+                        <b>{deviceLabel(s.device)}</b>
+                        <small>IP address: {s.ip || 'Not recorded'}</small>
+                        <small>Signed in {timeAgo(s.created_at)} · Last active {timeAgo(s.last_active)}</small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="role-actions">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  icon={LogOut}
+                  loading={busy === 'sessions'}
+                  disabled={isSelf || !sessions.data?.length}
+                  onClick={() =>
+                    run('sessions', () => adminRevokeUserSessions(user.id), 'All devices logged out for this user.')
+                  }
+                >
+                  Log out all devices
+                </Button>
+                {isSelf && <p className="small-copy">Manage your own devices from Settings.</p>}
               </div>
             </div>
 

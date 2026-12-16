@@ -120,6 +120,12 @@ export async function forgotPassword(input: {
 export async function changePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword })
   if (error) throw new Error(error.message)
+  // Password changed: keep this device logged in, log out every other device.
+  try {
+    await supabase.auth.signOut({ scope: 'others' })
+  } catch {
+    /* other sessions may already have been revoked by the server */
+  }
 }
 
 export async function adminUnlock(password: string) {
@@ -155,7 +161,12 @@ export async function adminSetUserPassword(userId: string, newPassword: string) 
 }
 
 export async function signOut() {
-  await supabase.auth.signOut()
+  // Only sign out this device; other logged-in devices stay until removed from Settings.
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } catch {
+    await supabase.auth.signOut()
+  }
 }
 
 export async function compressImage(file: File, maxSide = 1600, quality = 0.82): Promise<File> {
