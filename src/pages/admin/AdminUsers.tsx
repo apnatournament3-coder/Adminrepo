@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { adminSetUserPassword } from '../../lib/auth'
 import {
   adminAddWanted,
   adminAdjustBalance,
@@ -68,6 +69,7 @@ export function AdminUsers() {
   const [banDuration, setBanDuration] = useState<'24h' | '7d' | '1m' | '1y' | 'permanent' | 'lift'>('24h')
   const [banReason, setBanReason] = useState('')
   const [wantedReason, setWantedReason] = useState('')
+  const [newUserPassword, setNewUserPassword] = useState('')
 
   const { data: rows, loading, error, reload } = useAsync(() => adminSearchUsers(term), [term])
   const wanted = useAsync(() => adminGetWanted(), [])
@@ -87,6 +89,7 @@ export function AdminUsers() {
     setStrikeReason('')
     setBanReason('')
     setWantedReason('')
+    setNewUserPassword('')
     setBanDuration('24h')
   }, [selectedId])
 
@@ -443,6 +446,30 @@ export function AdminUsers() {
                   >
                     {banDuration === 'lift' ? 'Lift ban' : 'Apply ban'}
                   </Button>
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h4>Set password (admin)</h4>
+                <div className="form">
+                  <Field label="New password" hint="Min 6 characters. User can log in with this after you set it.">
+                    <Input type="text" value={newUserPassword} onChange={(e) => setNewUserPassword(e.target.value)} placeholder="Enter new password" maxLength={72} />
+                  </Field>
+                  <Button
+                    size="sm"
+                    loading={busy === 'setpw'}
+                    disabled={isSelf || newUserPassword.length < 6}
+                    onClick={() =>
+                      run(
+                        'setpw',
+                        () => adminSetUserPassword(user.id, newUserPassword),
+                        'Password updated. Tell the user their new password securely.',
+                      )
+                    }
+                  >
+                    Set new password
+                  </Button>
+                  {isSelf && <p className="small-copy">You cannot change your own password from here.</p>}
                 </div>
               </div>
             </div>

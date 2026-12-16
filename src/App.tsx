@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
 import { UpdateGate } from './components/UpdateGate'
 import { AutoPromo } from './components/AutoPromo'
+import { OfflineBanner } from './components/OfflineBanner'
 import { Dashboard } from './pages/Dashboard'
 import { Tournaments } from './pages/Tournaments'
 import { TournamentDetail } from './pages/TournamentDetail'
@@ -44,6 +45,7 @@ export function App() {
     <ToastProvider>
       <AuthProvider>
         <UpdateGate />
+        <OfflineBanner />
         <BrowserRouter>
           <ScrollToTop />
           <AutoPromo />

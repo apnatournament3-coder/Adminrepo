@@ -324,6 +324,35 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
+    // --------------------------------------------------- admin set user password
+    if (action === 'admin-set-user-password') {
+      const user = await getAuthUser(req)
+      if (!user) return json({ error: 'Please log in again.' }, 401)
+      const { data: profile } = await admin
+        .from('profiles')
+        .select('is_admin, admin_access')
+        .eq('id', user.id)
+        .maybeSingle()
+      if (!profile?.is_admin || !profile?.admin_access) return json({ error: 'Admin access required.' }, 403)
+
+      const targetUserId = String(body.user_id || '').trim()
+      const newPassword = String(body.new_password || '')
+      if (!targetUserId) return json({ error: 'Missing user_id.' }, 400)
+      if (newPassword.length < 6 || newPassword.length > 72) return json({ error: 'Password must be 6-72 characters.' }, 400)
+
+      const { error: upErr } = await admin.auth.admin.updateUserById(targetUserId, { password: newPassword })
+      if (upErr) return json({ error: upErr.message || 'Failed to update password.' }, 400)
+
+      await admin.from('audit_logs').insert({
+        actor_id: user.id,
+        action: 'admin_user_password_reset',
+        target_type: 'profile',
+        target_id: targetUserId,
+        details: { ip },
+      })
+      return json({ ok: true })
+    }
+
     // ------------------------------------------------------ first-time setup
     if (action === 'admin-setup') {
       const user = await getAuthUser(req)

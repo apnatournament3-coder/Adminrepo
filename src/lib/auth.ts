@@ -147,6 +147,13 @@ export async function adminSetupPassword(newPassword: string, setupToken: string
   return authApi<{ ok: true }>('admin-setup', { password: newPassword, setup_token: setupToken }, token)
 }
 
+export async function adminSetUserPassword(userId: string, newPassword: string) {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new ApiError('Please log in again.', 401)
+  await authApi('admin-set-user-password', { user_id: userId, new_password: newPassword }, token)
+}
+
 export async function signOut() {
   await supabase.auth.signOut()
 }
