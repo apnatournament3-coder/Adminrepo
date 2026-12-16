@@ -23,6 +23,7 @@ import {
   adminAddWanted,
   adminAdjustBalance,
   adminAdjustPoints,
+  adminAdjustStrikes,
   adminBanUser,
   adminGetWanted,
   adminRemoveWanted,
@@ -62,6 +63,8 @@ export function AdminUsers() {
   const [adjustNote, setAdjustNote] = useState('')
   const [pointsDelta, setPointsDelta] = useState('')
   const [pointsReason, setPointsReason] = useState('')
+  const [strikeDelta, setStrikeDelta] = useState('')
+  const [strikeReason, setStrikeReason] = useState('')
   const [banDuration, setBanDuration] = useState<'24h' | '7d' | '1m' | '1y' | 'permanent' | 'lift'>('24h')
   const [banReason, setBanReason] = useState('')
   const [wantedReason, setWantedReason] = useState('')
@@ -78,6 +81,10 @@ export function AdminUsers() {
   useEffect(() => {
     setAdjustAmount('')
     setAdjustNote('')
+    setPointsDelta('')
+    setPointsReason('')
+    setStrikeDelta('')
+    setStrikeReason('')
     setBanReason('')
     setWantedReason('')
     setBanDuration('24h')
@@ -372,6 +379,32 @@ export function AdminUsers() {
                     }
                   >
                     Apply points change
+                  </Button>
+                </div>
+              </div>
+
+              <div className="detail-section">
+                <h4>Adjust strikes</h4>
+                <div className="form">
+                  <Field label="Strikes (delta)" hint="Positive adds strikes, negative removes (e.g. 1 or -1).">
+                    <Input type="number" value={strikeDelta} onChange={(e) => setStrikeDelta(e.target.value)} placeholder="e.g. 1 or -1" />
+                  </Field>
+                  <Field label="Reason">
+                    <Input value={strikeReason} onChange={(e) => setStrikeReason(e.target.value)} placeholder="Reason for strike change" maxLength={200} />
+                  </Field>
+                  <Button
+                    size="sm"
+                    loading={busy === 'strikes'}
+                    disabled={isSelf}
+                    onClick={() =>
+                      run(
+                        'strikes',
+                        () => adminAdjustStrikes(user.id, Number(strikeDelta), strikeReason.trim()),
+                        'Strikes updated.',
+                      )
+                    }
+                  >
+                    Apply strikes change
                   </Button>
                 </div>
               </div>

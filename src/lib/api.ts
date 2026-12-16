@@ -624,6 +624,10 @@ export async function adminAdjustPoints(userId: string, delta: number, reason: s
   await rpc('admin_adjust_points', { p_user: userId, p_delta: delta, p_reason: reason })
 }
 
+export async function adminAdjustStrikes(userId: string, delta: number, reason: string) {
+  await rpc('admin_adjust_strikes', { p_user: userId, p_delta: delta, p_reason: reason })
+}
+
 export async function adminSetRole(
   userId: string,
   role: 'organiser' | 'checker' | 'admin',
