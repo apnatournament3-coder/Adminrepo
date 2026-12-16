@@ -35,6 +35,7 @@ import {
   adminSetRole,
   adminSetTournamentPasswordPermission,
   adminSetCustomSplitsPermission,
+  adminSetUserTournamentCreate,
   adminUserDetail,
   adminUserSessions,
 } from '../../lib/api'
@@ -345,6 +346,24 @@ export function AdminUsers() {
                   }
                 >
                   {user.can_set_custom_splits ? 'Remove' : 'Grant'}
+                </Button>
+              </div>
+              <div className="role-manage-row">
+                <span>Create paid tournaments (user)</span>
+                <Badge tone={user.can_create_user_tournaments ? 'success' : 'muted'}>{user.can_create_user_tournaments ? 'Allowed' : 'Not allowed'}</Badge>
+                <Button
+                  size="sm"
+                  variant={user.can_create_user_tournaments ? 'danger' : 'outline'}
+                  loading={busy === 'utcreate'}
+                  onClick={() =>
+                    run(
+                      'utcreate',
+                      () => adminSetUserTournamentCreate(user.id, !user.can_create_user_tournaments),
+                      user.can_create_user_tournaments ? 'Paid tournament create removed.' : 'Paid tournament create granted.',
+                    )
+                  }
+                >
+                  {user.can_create_user_tournaments ? 'Remove' : 'Grant'}
                 </Button>
               </div>
             </div>

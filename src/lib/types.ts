@@ -40,6 +40,7 @@ export interface Profile {
   check_on: boolean
   can_set_tournament_password: boolean
   can_set_custom_splits: boolean
+  can_create_user_tournaments: boolean
   is_admin: boolean
   admin_access: boolean
   is_banned: boolean

@@ -158,7 +158,7 @@ export function Dashboard() {
           <b>History</b>
           <small>Every rupee movement</small>
         </Link>
-        {(profile?.can_organise || settings?.enable_user_tournament_create) && (
+        {(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments)) && (
           <Link to="/app/create-tournament" className="quick-tile">
             <span className="quick-icon green"><Trophy size={19} /></span>
             <b>Create tournament</b>

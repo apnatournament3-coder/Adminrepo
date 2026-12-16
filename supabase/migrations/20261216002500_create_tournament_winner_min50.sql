@@ -1,0 +1,135 @@
+-- For non-organiser (paid user) tournament creators, require winner share >= 50% when using custom splits
+create or replace function public.create_tournament(
+  p_game uuid,
+  p_title text,
+  p_mode text,
+  p_team_type text,
+  p_total_slots integer,
+  p_entry_fee numeric,
+  p_start_time timestamptz,
+  p_banner text default null,
+  p_rules text default '',
+  p_custom_rules text default null,
+  p_join_password text default null,
+  p_split_winner numeric default null,
+  p_split_organiser numeric default null,
+  p_split_checker numeric default null,
+  p_split_admin numeric default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_game public.games;
+  v_id uuid := gen_random_uuid();
+  v_settings public.app_settings;
+  v_profile public.profiles;
+  v_has_splits boolean;
+  v_fee numeric(12,2);
+begin
+  if v_user is null then raise exception 'Please log in.'; end if;
+  perform public.assert_active(v_user);
+
+  v_settings := public.settings_row();
+  if v_settings.maintenance_mode then raise exception 'New tournaments are paused for maintenance.'; end if;
+
+  select * into v_profile from public.profiles where id = v_user;
+
+  if public.is_organiser() then
+    null;
+  elsif coalesce(v_settings.enable_user_tournament_create, false) and coalesce(v_profile.can_create_user_tournaments, false) then
+    null;
+  else
+    raise exception 'Creating tournaments is currently disabled for your account.';
+  end if;
+
+  select * into v_game from public.games where id = p_game and is_active;
+  if not found then raise exception 'Choose a valid game.'; end if;
+  if p_mode is null or not (p_mode = any(v_game.modes)) then raise exception 'Choose a valid mode for this game.'; end if;
+  if p_team_type is null or not (p_team_type = any(v_game.team_types)) then raise exception 'Choose a valid team type.'; end if;
+
+  if p_title is null or char_length(trim(p_title)) < 3 then raise exception 'Tournament name is too short.'; end if;
+  if char_length(p_title) > 90 then raise exception 'Tournament name is too long.'; end if;
+  if p_total_slots is null or p_total_slots < 2 or p_total_slots > 200 then raise exception 'Slots must be between 2 and 200.'; end if;
+  if p_entry_fee is null or p_entry_fee < 0 or p_entry_fee > 10000 then raise exception 'Entry fee must be between 0 and 10,000.'; end if;
+  if p_start_time is null or p_start_time < now() + interval '9 minutes' then
+    raise exception 'Start time must be at least 10 minutes from now.';
+  end if;
+  if p_start_time > now() + interval '30 days' then raise exception 'Start time is too far away.'; end if;
+  if p_rules is null or char_length(p_rules) > 20000 then raise exception 'Rules are too long (max 20,000 characters).'; end if;
+  if p_custom_rules is not null and char_length(p_custom_rules) > 20000 then raise exception 'Custom rules are too long.'; end if;
+  if p_banner is not null and p_banner !~* '^https?://' then raise exception 'Invalid banner URL.'; end if;
+
+  if p_join_password is not null and trim(p_join_password) <> '' then
+    if not coalesce(v_profile.can_set_tournament_password, false) then
+      raise exception 'You do not have permission to set a join password. Ask an admin.';
+    end if;
+    if char_length(trim(p_join_password)) < 3 or char_length(trim(p_join_password)) > 40 then
+      raise exception 'Join password must be 3-40 characters.';
+    end if;
+  else
+    p_join_password := null;
+  end if;
+
+  v_has_splits := p_split_winner is not null or p_split_organiser is not null
+    or p_split_checker is not null or p_split_admin is not null;
+  if v_has_splits then
+    if not coalesce(v_profile.can_set_custom_splits, false) then
+      raise exception 'You do not have permission to set custom prize splits. Ask an admin.';
+    end if;
+    if p_split_winner is null or p_split_organiser is null or p_split_checker is null or p_split_admin is null then
+      raise exception 'Set all four prize split percentages.';
+    end if;
+    if p_split_winner < 0 or p_split_organiser < 0 or p_split_checker < 0 or p_split_admin < 0
+       or p_split_winner > 100 or p_split_organiser > 100 or p_split_checker > 100 or p_split_admin > 100 then
+      raise exception 'Each split percentage must be between 0 and 100.';
+    end if;
+    if round(p_split_winner + p_split_organiser + p_split_checker + p_split_admin, 2) <> 100 then
+      raise exception 'Prize split percentages must total 100.';
+    end if;
+    -- Rule: for paid user (non-organiser) creators, winner must be >= 50%
+    if not public.is_organiser() and p_split_winner < 50 then
+      raise exception 'Winner share must be at least 50%% for user-created tournaments.';
+    end if;
+  else
+    -- For non-organiser creators using defaults, ensure default winner >= 50
+    if not public.is_organiser() and coalesce(v_settings.winner_share, 0) < 50 then
+      raise exception 'Winner share must be at least 50%%. Contact admin.';
+    end if;
+  end if;
+
+  if not public.is_organiser() then
+    v_fee := coalesce(v_settings.user_tournament_create_fee, 0);
+    if v_fee > 0 then
+      if not exists (select 1 from public.wallets where user_id = v_user for update) then
+        raise exception 'Wallet not found.';
+      end if;
+      if (select balance from public.wallets where user_id = v_user) < v_fee then
+        raise exception 'Insufficient wallet balance to pay the tournament creation fee of ₹%.', v_fee;
+      end if;
+      update public.wallets set balance = balance - v_fee where user_id = v_user;
+      insert into public.wallet_transactions(user_id, kind, amount, balance_after, reference_type, reference_id, note, created_by)
+      select v_user, 'tournament_create_fee', -v_fee, balance, 'tournament_create', v_id::text, 'Tournament creation fee', v_user
+      from public.wallets where user_id = v_user;
+    end if;
+  end if;
+
+  insert into public.tournaments
+    (id, organiser_id, game_id, title, mode, team_type, total_slots, entry_fee, start_time,
+     banner_url, rules, custom_rules, status)
+  values
+    (v_id, v_user, p_game, trim(p_title), p_mode, p_team_type, p_total_slots, p_entry_fee, p_start_time,
+     nullif(p_banner,''), coalesce(p_rules,''), nullif(p_custom_rules,''), 'upcoming');
+
+  if p_join_password is not null then
+    insert into public.tournament_join_passwords (tournament_id, password)
+    values (v_id, trim(p_join_password));
+  end if;
+
+  perform public.notify(v_user, 'Tournament created', '"' || trim(p_title) || '" is scheduled. Share it once the room is ready.', 'success', '/organiser/tournaments/' || v_id);
+  perform public.write_audit('tournament_created', 'tournament', v_id::text, jsonb_build_object('title', p_title, 'entry_fee', p_entry_fee, 'user_created_paid', (not public.is_organiser())));
+  return jsonb_build_object('id', v_id);
+end;
+$$;

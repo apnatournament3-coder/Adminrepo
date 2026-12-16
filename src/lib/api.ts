@@ -673,6 +673,10 @@ export async function adminSetRole(
   await rpc('admin_set_role', { p_user: userId, p_role: role, p_granted: granted })
 }
 
+export async function adminSetUserTournamentCreate(userId: string, allowed: boolean) {
+  await rpc('admin_set_user_tournament_create', { p_user: userId, p_allowed: allowed })
+}
+
 export async function adminSetTournamentPasswordPermission(userId: string, granted: boolean) {
   await rpc('admin_set_tournament_password_permission', { p_user: userId, p_granted: granted })
 }
