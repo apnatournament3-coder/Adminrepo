@@ -1620,7 +1620,15 @@ a.list-row:hover { background: rgba(255, 255, 255, 0.025); }
   .quick-tile span { font-size: 12px; }
   .hero-mini-stat b { font-size: 18px; }
 }
-.auth-logo-mark .logo-img { border-radius: 14px; }
+.auth-logo-mark .logo-img { border-radius: 20px; }
+.update-card { position: relative; }
+.update-close {
+  position: absolute; top: 12px; right: 12px; width: 34px; height: 34px;
+  display: grid; place-items: center; border-radius: 10px;
+  background: rgba(255,255,255,.06); color: var(--muted);
+  border: 1px solid rgba(255,255,255,.08); cursor: pointer;
+}
+.update-close:hover { color: var(--text); background: rgba(255,255,255,.1); }
 
 /* safe area / status bar */
 .topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(58px + env(safe-area-inset-top, 0px)); }

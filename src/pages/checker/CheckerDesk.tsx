@@ -74,7 +74,9 @@ export function CheckerDesk() {
         {stats.queue.length ? (
           <div className="checker-queue">
             {stats.queue.map((t) => {
-              const deadline = new Date(new Date(t.start_time).getTime() + 21600_000).toISOString()
+              const base = new Date(t.start_time).getTime() + 21600_000
+              const grace = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + 3600_000 : 0
+              const deadline = new Date(Math.max(base, grace)).toISOString()
               return (
                 <Link to={`/checker/review/${t.id}`} key={t.id} className="checker-card">
                   <div className="checker-card-top">

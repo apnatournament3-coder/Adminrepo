@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Download, RefreshCw, ShieldAlert, X } from 'lucide-react'
-import { Capacitor } from '@capacitor/core'
-import { App as CapApp } from '@capacitor/app'
 import { getSettings } from '../lib/api'
-import { APP_VERSION, isVersionLower } from '../lib/utils'
+import {
+  getCurrentAppVersion,
+  getUpdateStatus,
+  registerUpdateModal,
+  type UpdateStatus,
+} from '../lib/update'
 import type { AppSettings } from '../lib/types'
 import { Button } from './ui'
 
 export function UpdateGate() {
   const [settings, setSettings] = useState<AppSettings | null>(null)
-  const [nativeVersion, setNativeVersion] = useState(APP_VERSION)
+  const [nativeVersion, setNativeVersion] = useState('')
+  const [manual, setManual] = useState<UpdateStatus | null>(null)
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
@@ -31,51 +35,55 @@ export function UpdateGate() {
   }, [])
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
-    CapApp.getInfo()
-      .then((info) => {
-        const v = (info.version || '').trim()
-        if (v) setNativeVersion(v)
-      })
-      .catch(() => {})
+    void getCurrentAppVersion().then((v) => setNativeVersion(v))
   }, [])
 
-  if (!settings || dismissed) return null
+  useEffect(() => {
+    return registerUpdateModal((status) => {
+      setManual(status)
+      setDismissed(false)
+    })
+  }, [])
 
-  const min = (settings.min_app_version || '').trim()
-  const latest = (settings.app_version || min || APP_VERSION).trim()
-  const current = (nativeVersion || APP_VERSION).trim()
+  const auto = getUpdateStatus(settings, nativeVersion)
+  const status = manual ?? auto
+  if (!status.hasUpdate) return null
 
-  // Only block when we have a valid min version and current is actually lower.
-  const mustUpdate = Boolean(min) && isVersionLower(current, min)
-  const optionalUpdate = !mustUpdate && Boolean(settings.force_update) && Boolean(latest) && isVersionLower(current, latest)
-  if (!mustUpdate && !optionalUpdate) return null
+  const mustUpdate = status.mustUpdate
+  const forceGate = Boolean(settings?.force_update) && auto.hasUpdate
+  const autoOpen = auto.hasUpdate && (mustUpdate || forceGate)
+  if (!manual && !autoOpen) return null
+  if (!mustUpdate && dismissed) return null
 
-  const url = settings.update_url || 'https://github.com/apnatournament3-coder/Adminrepo/releases/latest'
+  const close = () => {
+    if (mustUpdate) return
+    setManual(null)
+    setDismissed(true)
+  }
 
   return (
     <div className="update-gate" role="dialog" aria-modal="true">
       <div className="update-card">
         {!mustUpdate && (
-          <button className="update-close" onClick={() => setDismissed(true)} aria-label="Close"><X size={18} /></button>
+          <button className="update-close" onClick={close} aria-label="Close"><X size={18} /></button>
         )}
         <div className="update-icon"><ShieldAlert size={28} /></div>
         <h2>{mustUpdate ? 'Update required' : 'New update available'}</h2>
         <p>
           {mustUpdate
-            ? 'A new version is available. Please update the app to continue.'
+            ? 'A new version is required. Please update the app to continue.'
             : 'A new version is available. You can update now.'}
         </p>
         <div className="update-meta">
-          <span>Your version: <b>{current}</b></span>
-          <span>Latest: <b>{latest}</b></span>
+          <span>Your version: <b>{status.current}</b></span>
+          <span>Latest: <b>{status.latest}</b></span>
         </div>
         <div className="update-actions">
-          <a className="btn btn-primary btn-lg btn-block" href={url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); window.open(url, '_blank'); }}>
+          <a className="btn btn-primary btn-lg btn-block" href={status.url} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); window.open(status.url, '_blank'); }}>
             <Download size={18} /> Download update
           </a>
           {!mustUpdate ? (
-            <Button variant="ghost" block onClick={() => setDismissed(true)}>
+            <Button variant="ghost" block onClick={close}>
               Later
             </Button>
           ) : (

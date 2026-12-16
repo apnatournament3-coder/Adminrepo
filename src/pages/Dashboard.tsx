@@ -219,8 +219,8 @@ export function Dashboard() {
       <section className="split-strip">
         <div>
           <span className="eyebrow">Fair & automatic</span>
-          <h3>Prize automatic calculate hota hai</h3>
-          <p>Entry fee se pool banta hai aur winner prize system automatically calculate karke wallet me deta hai.</p>
+          <h3>Prizes are calculated automatically</h3>
+          <p>The entry fees build the prize pool, and the winner prize is calculated by the system and credited to the wallet automatically.</p>
         </div>
       </section>
 

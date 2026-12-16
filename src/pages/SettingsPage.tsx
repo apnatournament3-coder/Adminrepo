@@ -14,6 +14,7 @@ import {
   MonitorSmartphone,
   Phone,
   Save,
+  RefreshCw,
   Settings as SettingsIcon,
   ShieldCheck,
   Smartphone,
@@ -25,11 +26,12 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { mySessions, revokeMySession, revokeOtherSessions, toggleMyRole, updateProfile, uploadPublic } from '../lib/api'
+import { getSettings, mySessions, revokeMySession, revokeOtherSessions, toggleMyRole, updateProfile, uploadPublic } from '../lib/api'
 import type { UserSession } from '../lib/api'
 import { adminChangePassword, adminSetupPassword, adminUnlock, changePassword, compressImage } from '../lib/auth'
+import { checkForUpdate, getCurrentAppVersion, openUpdateModal } from '../lib/update'
+import { APP_VERSION, deviceLabel, errorMessage, formatDate, isBanned, jwtSessionId, timeAgo } from '../lib/utils'
 import { Alert, Avatar, Badge, Button, Field, Input, Modal, PageHead, Switch } from '../components/ui'
-import { deviceLabel, errorMessage, formatDate, isBanned, jwtSessionId, timeAgo } from '../lib/utils'
 import { getBgMusicOn, getTapSoundOn, setBgMusicOn, setTapSoundOn, applyBgMusic } from '../lib/sound'
 
 export function SettingsPage() {
@@ -98,11 +100,31 @@ export function SettingsPage() {
   const [taps, setTaps] = useState(0)
   const [bgMusic, setBgMusic] = useState(getBgMusicOn())
   const [tapSound, setTapSound] = useState(getTapSoundOn())
+  const [currentVersion, setCurrentVersion] = useState(APP_VERSION)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
   const tapTimer = useRef<number | null>(null)
 
   useEffect(() => {
     refreshSettings().catch(() => null)
+    getCurrentAppVersion().then(setCurrentVersion).catch(() => {})
   }, [])
+
+  const checkUpdates = async () => {
+    setCheckingUpdate(true)
+    try {
+      const latestSettings = await getSettings()
+      const status = await checkForUpdate(latestSettings)
+      if (status.hasUpdate) {
+        openUpdateModal(status)
+      } else {
+        success(`You are on the latest version (${status.current}).`)
+      }
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setCheckingUpdate(false)
+    }
+  }
 
   const [adminOpen, setAdminOpen] = useState(false)
   const [adminPass, setAdminPass] = useState('')
@@ -417,12 +439,12 @@ export function SettingsPage() {
           <p className="small-copy">Turn app music and tap sound on or off.</p>
           <div className="role-row">
             <span className="role-icon blue"><Megaphone size={17} /></span>
-            <div><b>Background music</b><small>App ka background music</small></div>
+            <div><b>Background music</b><small>Plays app background music</small></div>
             <Switch checked={bgMusic} onChange={(v) => { setBgMusic(v); setBgMusicOn(v); if (v) void applyBgMusic() }} label="Background music" />
           </div>
           <div className="role-row">
             <span className="role-icon green"><BadgeCheck size={17} /></span>
-            <div><b>Tap sound</b><small>Button tap par sound</small></div>
+            <div><b>Tap sound</b><small>Sound on button taps</small></div>
             <Switch checked={tapSound} onChange={(v) => { setTapSound(v); setTapSoundOn(v) }} label="Tap sound" />
           </div>
         </section>
@@ -433,7 +455,11 @@ export function SettingsPage() {
             <button onClick={() => setLegal('privacy')}><span><FileText size={16} /> Privacy Policy</span><ChevronRight size={16} /></button>
             <button onClick={() => setLegal('terms')}><span><FileText size={16} /> Terms of Use</span><ChevronRight size={16} /></button>
             <Link to="/app/support"><span><LifeBuoy size={16} /> Support & complaints</span><ChevronRight size={16} /></Link>
-            <div className="settings-static"><span><Smartphone size={16} /> App version</span><b>{settings?.app_version ?? '1.0.0'}</b></div>
+            <button type="button" onClick={() => void checkUpdates()} disabled={checkingUpdate}>
+              <span><RefreshCw size={16} className={checkingUpdate ? 'spin' : undefined} /> {checkingUpdate ? 'Checking for updates…' : 'Check for updates'}</span>
+              <ChevronRight size={16} />
+            </button>
+            <div className="settings-static"><span><Smartphone size={16} /> App version</span><b>{currentVersion || settings?.app_version || '1.0.0'}</b></div>
             <div className="settings-static"><span><BadgeCheck size={16} /> Account status</span><b>{banned ? 'Restricted' : 'Active'}</b></div>
           </div>
         </section>

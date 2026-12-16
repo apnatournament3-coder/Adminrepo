@@ -510,6 +510,11 @@ export async function reportAndBanCheater(tournamentId: string, playerUserId: st
   await rpc('report_and_ban_cheater', { p_tournament: tournamentId, p_player: playerUserId, p_reason: reason, p_penalise_organiser: penaliseOrganiser })
 }
 
+export async function getTournamentJoinPassword(tournamentId: string): Promise<string | null> {
+  const data = await rpc<string | null>('get_tournament_join_password', { p_tournament: tournamentId })
+  return data ?? null
+}
+
 export async function adminSetTournamentPrivate(tournamentId: string, isPrivate: boolean) {
   await rpc('admin_set_tournament_private', { p_tournament: tournamentId, p_private: isPrivate })
 }

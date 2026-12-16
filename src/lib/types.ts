@@ -121,7 +121,6 @@ export interface Tournament {
   organiser?: PublicProfile | null
   winner?: PublicProfile | null
   is_private: boolean
-  join_password: string | null
   split_winner_pct: number | null
   split_organiser_pct: number | null
   split_checker_pct: number | null

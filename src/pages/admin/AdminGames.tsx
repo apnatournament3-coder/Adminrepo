@@ -120,7 +120,16 @@ export function AdminGames() {
 
   const toggleActive = async (g: Game) => {
     try {
-      await adminUpsertGame({ id: g.id, name: g.name, is_active: !g.is_active })
+      await adminUpsertGame({
+        id: g.id,
+        name: g.name,
+        slug: g.slug,
+        banner_url: g.banner_url,
+        modes: g.modes,
+        team_types: g.team_types,
+        is_active: !g.is_active,
+        sort_order: g.sort_order,
+      })
       success(`${g.name} ${g.is_active ? 'hidden from' : 'visible to'} organisers.`)
       await reload()
     } catch (err) {

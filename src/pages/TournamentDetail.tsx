@@ -41,6 +41,7 @@ import {
   getPayouts,
   getRoomCredentials,
   getTournament,
+  getTournamentJoinPassword,
   joinTournament,
   mediaUrl,
   submitCredentials,
@@ -156,6 +157,15 @@ export function TournamentDetail() {
     }
   }, [id, joined, revealTick])
 
+  const joinPassword = useAsync<string | null>(async () => {
+    if (!id || !tournament || (!isOwner && !adminOn)) return null
+    try {
+      return await getTournamentJoinPassword(id)
+    } catch {
+      return null
+    }
+  }, [id, tournament?.organiser_id, isOwner, adminOn])
+
   useEffect(() => {
     if (joined && secondsToStart <= 300 && !revealFetched) {
       setRevealFetched(true)
@@ -215,22 +225,28 @@ export function TournamentDetail() {
 
   const tone = gameTone(tournament.game)
   const pool = tournament.entry_fee * tournament.joined_count
-  const winnerShare = settings?.winner_share ?? 40
-  const orgShare = settings?.organiser_share ?? 20
-  const chkShare = settings?.checker_share ?? 20
-  const admShare = settings?.admin_share ?? 20
+  const hasCustomSplit =
+    tournament.split_winner_pct != null &&
+    tournament.split_organiser_pct != null &&
+    tournament.split_checker_pct != null &&
+    tournament.split_admin_pct != null
+  const winnerShare = hasCustomSplit ? Number(tournament.split_winner_pct) : (settings?.winner_share ?? 40)
+  const orgShare = hasCustomSplit ? Number(tournament.split_organiser_pct) : (settings?.organiser_share ?? 20)
+  const chkShare = hasCustomSplit ? Number(tournament.split_checker_pct) : (settings?.checker_share ?? 20)
+  const admShare = hasCustomSplit ? Number(tournament.split_admin_pct) : (settings?.admin_share ?? 20)
   const winnerAmount = Math.round((pool * winnerShare) / 100)
   const orgAmount = Math.round((pool * orgShare) / 100)
   const chkAmount = Math.round((pool * chkShare) / 100)
   const admAmount = Math.round((pool * admShare) / 100)
   const canAfford = wallet.balance >= tournament.entry_fee
-  const joinOpenNow = tournament.status === 'upcoming' && !started && !joined && !banned && !settings?.maintenance_mode
+  const joinOpenNow = tournament.status === 'upcoming' && !started && !joined && !banned && !isOwner && !settings?.maintenance_mode
   const resultWindow = started && secondsToStart > -21600 && ['live', 'full', 'upcoming'].includes(tournament.status)
   const credWindow = started && secondsToStart > -900 && ['upcoming', 'full', 'live'].includes(tournament.status)
   const canEditCreds = !started && ['upcoming', 'full'].includes(tournament.status)
   const checkInOpen = !tournament.started_at && secondsToStart <= 600 && secondsToStart > -300 && ['upcoming', 'full'].includes(tournament.status)
   const canStartNow = secondsToStart <= 600 && secondsToStart > -300
-  const canReportUnfair = tournament.ended_at && (Date.now() - new Date(tournament.ended_at).getTime()) < 10*60*60*1000 && (isOwner || checkerOn || adminOn)
+  const checkerCanReport = checkerOn && (adminOn || (!tournament.is_private && ['awaiting_verification', 'disputed'].includes(tournament.status)))
+  const canReportUnfair = Boolean(tournament.ended_at) && (Date.now() - new Date(tournament.ended_at as string).getTime()) < 10*60*60*1000 && (isOwner || adminOn || checkerCanReport)
 
   const openJoin = () => {
     setJoinError('')
@@ -793,11 +809,11 @@ export function TournamentDetail() {
                   {!tournament.ended_at ? <span className="live-pill"><span className="live-dot" /> LIVE</span> : <span className="live-pill ended">Ended</span>}
                 </div>
               )}
-              {tournament.join_password && (
+              {joinPassword.data && (
                 <div className="room-field" style={{marginBottom:8}}>
                   <span>Join password</span>
-                  <b>{tournament.join_password}</b>
-                  <CopyButton value={tournament.join_password} />
+                  <b>{joinPassword.data}</b>
+                  <CopyButton value={joinPassword.data} />
                 </div>
               )}
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>

@@ -161,7 +161,7 @@ export function SupportPage() {
           <section className="card">
             <div className="card-head">
               <h2><Ticket size={17} /> My complaints</h2>
-              <Link to="/app/support" className="text-link">Refresh</Link>
+              <button type="button" className="text-link" onClick={() => void reload()}>Refresh</button>
             </div>
             {loading ? (
               <Spinner label="Loading your complaints" />

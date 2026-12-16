@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
       if (signErr || !signIn.session) {
         const msg = (signErr?.message || '').toLowerCase()
         if (msg.includes('email not confirmed')) {
-          return json({ error: 'Email confirm nahi hua hai. Apna email inbox check karo ya support se contact karo.' }, 401)
+          return json({ error: 'Email is not confirmed yet. Please check your email inbox or contact support.' }, 401)
         }
         return json({ error: 'Wrong username/email/phone or password.' }, 401)
       }

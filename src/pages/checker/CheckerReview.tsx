@@ -54,6 +54,7 @@ export function CheckerReview() {
     if (!id || !profile) return null
     const t = await getTournament(id, profile.id)
     if (!t) throw new Error('Tournament not found.')
+    if (t.is_private && !profile.is_admin) throw new Error('Private tournaments are reviewed by admin only.')
     const [participants, payouts] = await Promise.all([
       getParticipants(id).catch(() => []),
       getPayouts(id).catch(() => []),
@@ -62,10 +63,12 @@ export function CheckerReview() {
   }, [id, profile?.id])
 
   const t = data?.t
-  const deadline = useMemo(
-    () => (t ? new Date(new Date(t.start_time).getTime() + 21600_000).toISOString() : null),
-    [t?.start_time],
-  )
+  const deadline = useMemo(() => {
+    if (!t) return null
+    const base = new Date(t.start_time).getTime() + 21600_000
+    const submittedGrace = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + 3600_000 : 0
+    return new Date(Math.max(base, submittedGrace)).toISOString()
+  }, [t?.start_time, t?.result_submitted_at])
   const secondsLeft = useCountdown(deadline)
   const isOwn = t?.organiser_id === profile?.id
   const winner = data?.participants.find((p) => p.user_id === t?.winner_id)
@@ -138,8 +141,16 @@ export function CheckerReview() {
   }
 
   const pool = t.entry_fee * t.joined_count
-  const wShare = settings?.winner_share ?? 40
-  const cShare = settings?.checker_share ?? 20
+  const hasCustomSplit =
+    t.split_winner_pct != null &&
+    t.split_organiser_pct != null &&
+    t.split_checker_pct != null &&
+    t.split_admin_pct != null
+  const wShare = hasCustomSplit ? Number(t.split_winner_pct) : (settings?.winner_share ?? 40)
+  const oShare = hasCustomSplit ? Number(t.split_organiser_pct) : (settings?.organiser_share ?? 20)
+  const cShare = hasCustomSplit ? Number(t.split_checker_pct) : (settings?.checker_share ?? 20)
+  const aShare = hasCustomSplit ? Number(t.split_admin_pct) : (settings?.admin_share ?? 20)
+  const proofMissing = !t.proof_screenshot_url || !t.proof_video_url
   const locked = t.status !== 'awaiting_verification'
 
   return (
@@ -154,6 +165,11 @@ export function CheckerReview() {
       {isOwn && (
         <Alert tone="danger" title="You are the organiser">
           You cannot verify your own tournament. Admin must review this result.
+        </Alert>
+      )}
+      {t.status === 'awaiting_verification' && proofMissing && (
+        <Alert tone="warn" title="Proof is incomplete">
+          Both the winner screenshot and the full match recording are required before a result can be approved.
         </Alert>
       )}
       {locked && (
@@ -280,7 +296,7 @@ export function CheckerReview() {
               ))}
             </div>
 
-            <Button block size="lg" icon={CheckCircle2} loading={approving} onClick={approve} disabled={!allChecked || locked || isOwn}>
+            <Button block size="lg" icon={CheckCircle2} loading={approving} onClick={approve} disabled={!allChecked || locked || isOwn || proofMissing}>
               Approve & settle payouts
             </Button>
             <Button block variant="danger" icon={XCircle} onClick={() => setRejectOpen(true)} disabled={locked || isOwn}>
@@ -295,9 +311,9 @@ export function CheckerReview() {
             <div className="card-head"><h2><Wallet size={17} /> Payout preview</h2></div>
             <div className="preview-payouts">
               <div><span>Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b><small>locked 24h</small></div>
-              <div><span>Organiser</span><b>{formatINR(Math.round((pool * (settings?.organiser_share ?? 20)) / 100))}</b></div>
+              <div><span>Organiser</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
               <div><span>You (checker)</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
-              <div><span>Platform</span><b>{formatINR(Math.round((pool * (settings?.admin_share ?? 20)) / 100))}</b></div>
+              <div><span>Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
             </div>
             <div className="breakdown-note">Calculated from the actual {t.joined_count} joined slots, not the maximum.</div>
           </section>

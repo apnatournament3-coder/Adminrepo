@@ -149,7 +149,12 @@ export function AdminTournaments() {
   }
 
   const pool = selected ? selected.entry_fee * selected.joined_count : 0
-  const wShare = settings?.winner_share ?? 40
+  const hasCustomSplit =
+    selected?.split_winner_pct != null &&
+    selected.split_organiser_pct != null &&
+    selected.split_checker_pct != null &&
+    selected.split_admin_pct != null
+  const wShare = hasCustomSplit ? Number(selected?.split_winner_pct) : (settings?.winner_share ?? 40)
   const isOwn = selected?.organiser_id === profile?.id
 
   return (
@@ -188,7 +193,9 @@ export function AdminTournaments() {
       ) : (
         <div className="admin-tournament-list">
           {filtered.map((t) => {
-            const deadline = new Date(new Date(t.start_time).getTime() + 3600_000)
+            const base = new Date(t.start_time).getTime() + 21600_000
+            const grace = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + 3600_000 : 0
+            const deadline = new Date(Math.max(base, grace))
             const overdue = t.status === 'awaiting_verification' && deadline.getTime() < Date.now()
             return (
               <button className="admin-tournament-row" key={t.id} onClick={() => setSelected(t)}>
@@ -197,7 +204,7 @@ export function AdminTournaments() {
                   <div className="admin-t-title">
                     <b>{t.title}</b>
                     <StatusBadge status={t.status} />
-                    {overdue && <Badge tone="danger">past 1 hour</Badge>}
+                    {overdue && <Badge tone="danger">auto-cancel due</Badge>}
                   </div>
                   <small>
                     {t.game?.name} · {t.mode} · {t.team_type} · @{t.organiser?.username ?? 'organiser'}

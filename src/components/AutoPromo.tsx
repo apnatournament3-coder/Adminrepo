@@ -5,21 +5,21 @@ import { useAuth } from '../context/AuthContext'
 import { ensureNotificationPermission, showLocalNotification } from '../lib/notify'
 
 const PROMOS = [
-  { title: '🔥 Match garam hai!', body: 'Tournament live hai. Abhi join karo aur jeeto.' },
-  { title: '🎮 Squad ready hai?', body: 'Naya match wait kar raha hai. Entry pakdo.' },
-  { title: '💰 Prize pool bol raha hai', body: 'Aaj ka tournament miss mat karo. Join now.' },
-  { title: '⚡ Fast join karo', body: 'Slots bharne se pehle apni seat lock karo.' },
-  { title: '🏆 Champion bano', body: 'Skill dikhao aur winner prize apna banao.' },
-  { title: '🎯 Aaj ka mauka', body: 'Tournament available hai. Abhi entry lo.' },
-  { title: '🕹️ Game shuru hone wala hai', body: 'Ready ho jao, match me entry open hai.' },
-  { title: '🚀 Jaldi karo!', body: 'Kam slots bache hain. Abhi join karo.' },
-  { title: '💥 Winner banne ka time', body: 'Tournament open hai. Apna game dikhao.' },
-  { title: '🎲 Kismat + skill', body: 'Aaj ka match tumhara ho sakta hai. Join karo.' },
-  { title: '📢 Match alert', body: 'Tournament available hai. Wallet ready rakho.' },
-  { title: '🥇 Top player bano', body: 'Entry lo aur leaderboard pe apna naam banao.' },
-  { title: '🔥 Free fire style entry', body: 'Match live/open hai. Abhi join button dabao.' },
-  { title: '💸 Chhota entry, bada chance', body: 'Tournament open hai. Aaj try karo.' },
-  { title: '🎉 New chance unlocked', body: 'Ek aur tournament ready hai. Miss mat karna.' },
+  { title: '🔥 Match is heating up!', body: 'A tournament is live now. Join and win.' },
+  { title: '🎮 Squad ready?', body: 'A new match is waiting. Lock in your entry.' },
+  { title: '💰 The prize pool is ready', body: 'Do not miss today’s tournament. Join now.' },
+  { title: '⚡ Join fast', body: 'Lock your seat before the slots fill up.' },
+  { title: '🏆 Become the champion', body: 'Show your skill and claim the winner prize.' },
+  { title: '🎯 Today’s chance', body: 'A tournament is available now. Enter now.' },
+  { title: '🕹️ Match starting soon', body: 'Get ready, entries are still open.' },
+  { title: '🚀 Hurry up!', body: 'Only a few slots are left. Join now.' },
+  { title: '💥 Time to win', body: 'The tournament is open. Play your best.' },
+  { title: '🎲 Luck + skill', body: 'Today’s match could be yours. Join now.' },
+  { title: '📢 Match alert', body: 'A tournament is available. Keep your wallet ready.' },
+  { title: '🥇 Become a top player', body: 'Enter and put your name on the leaderboard.' },
+  { title: '🔥 New match open', body: 'The tournament is open now. Tap join and play.' },
+  { title: '💸 Small entry, big chance', body: 'A tournament is open. Give it a try today.' },
+  { title: '🎉 New chance unlocked', body: 'Another tournament is ready. Do not miss it.' },
 ]
 
 function todayKey() {
@@ -88,7 +88,7 @@ export function AutoPromo() {
         if (announceNew && !firstLoad.current) {
           const newOne = rows.find((r) => !seenTournamentIds.current.has(r.id))
           if (newOne) {
-            await trySend('new_tournament', '🆕 Naya tournament live!', `${newOne.title || 'New match'} abhi available hai. Join karo.`)
+            await trySend('new_tournament', '🆕 New tournament is live!', `${newOne.title || 'A new match'} is available now. Join in!`)
           }
         }
         rows.forEach((r) => seenTournamentIds.current.add(r.id))

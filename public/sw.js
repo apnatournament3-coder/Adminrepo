@@ -1,7 +1,7 @@
 /* App-shell service worker: keeps the app openable and shows the offline screen
    instead of a blank/black page when the device has no internet. */
-const CACHE = 'apka-shell-v1'
-const SHELL = ['/', '/index.html', '/logo.png', '/manifest.webmanifest']
+const CACHE = 'apka-shell-v2'
+const SHELL = ['/', '/index.html', '/logo.png', '/logo-192.png', '/logo-512.png', '/apple-touch-icon.png', '/favicon.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
