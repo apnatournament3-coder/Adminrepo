@@ -518,8 +518,8 @@ export async function cancelTournament(tournamentId: string, reason: string) {
   await rpc('cancel_tournament', { p_tournament: tournamentId, p_reason: reason })
 }
 
-export async function promoteTournament(tournamentId: string): Promise<{ ends_at: string }> {
-  return rpc<{ ends_at: string }>('promote_tournament', { p_tournament: tournamentId })
+export async function promoteTournament(tournamentId: string): Promise<{ ends_at: string; fee?: number; minutes?: number }> {
+  return rpc<{ ends_at: string; fee?: number; minutes?: number }>('promote_tournament', { p_tournament: tournamentId })
 }
 
 export async function organiserSetCheckin(participantId: string, checked: boolean) {

@@ -822,7 +822,8 @@ export function TournamentDetail() {
                   setMatchBusy('boost')
                   try {
                     const res = await promoteTournament(tournament.id)
-                    success(`Boosted! Top for 30 minutes (until ${new Date(res.ends_at).toLocaleTimeString()}).`)
+                    const mins = res.minutes ?? settings?.tournament_promotion_minutes ?? 30
+                    success(`Boosted! Top for ${mins} minutes (until ${new Date(res.ends_at).toLocaleTimeString()}).`)
                     await reload()
                   } catch (err) {
                     toast(errorMessage(err), 'error')
@@ -830,7 +831,7 @@ export function TournamentDetail() {
                     setMatchBusy(null)
                   }
                 }}>
-                  Boost to top (₹10 / 30 min)
+                  Boost to top (₹{settings?.tournament_promotion_fee ?? 10} / {settings?.tournament_promotion_minutes ?? 30} min)
                 </Button>
               )}
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>

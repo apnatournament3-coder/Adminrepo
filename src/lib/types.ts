@@ -266,6 +266,8 @@ export interface AppSettings {
   logo_tap_admin: boolean
   enable_user_tournament_create: boolean
   user_tournament_create_fee: number
+  tournament_promotion_fee: number
+  tournament_promotion_minutes: number
   updated_at: string
 }
 

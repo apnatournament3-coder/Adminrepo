@@ -55,6 +55,8 @@ interface FormState {
   logo_tap_admin: boolean
   enable_user_tournament_create: boolean
   user_tournament_create_fee: string
+  tournament_promotion_fee: string
+  tournament_promotion_minutes: string
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -84,6 +86,8 @@ const blank: FormState = {
   logo_tap_admin: true,
   enable_user_tournament_create: false,
   user_tournament_create_fee: '0',
+  tournament_promotion_fee: '10',
+  tournament_promotion_minutes: '30',
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -128,6 +132,8 @@ export function AdminSettings() {
       logo_tap_admin: settings.logo_tap_admin ?? true,
       enable_user_tournament_create: settings.enable_user_tournament_create ?? false,
       user_tournament_create_fee: String(settings.user_tournament_create_fee ?? 0),
+      tournament_promotion_fee: String(settings.tournament_promotion_fee ?? 10),
+      tournament_promotion_minutes: String(settings.tournament_promotion_minutes ?? 30),
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -169,6 +175,8 @@ export function AdminSettings() {
         logo_tap_admin: form.logo_tap_admin,
         enable_user_tournament_create: form.enable_user_tournament_create,
         user_tournament_create_fee: Number(form.user_tournament_create_fee || 0),
+        tournament_promotion_fee: Number(form.tournament_promotion_fee || 10),
+        tournament_promotion_minutes: Number(form.tournament_promotion_minutes || 30),
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -391,6 +399,14 @@ export function AdminSettings() {
               <Field label="Creation fee (₹)" hint="Charged from user wallet when they create a tournament (0 = free).">
                 <Input type="number" inputMode="decimal" value={form.user_tournament_create_fee} onChange={(e) => update('user_tournament_create_fee', e.target.value)} min={0} />
               </Field>
+              <div className="form-two">
+                <Field label="Promotion fee (₹)" hint="Cost to boost a tournament to top">
+                  <Input type="number" inputMode="decimal" value={form.tournament_promotion_fee} onChange={(e) => update('tournament_promotion_fee', e.target.value)} min={1} />
+                </Field>
+                <Field label="Promotion duration (minutes)" hint="How long boost lasts (1–1440)">
+                  <Input type="number" inputMode="numeric" value={form.tournament_promotion_minutes} onChange={(e) => update('tournament_promotion_minutes', e.target.value)} min={1} max={1440} />
+                </Field>
+              </div>
             </div>
           </section>
 
