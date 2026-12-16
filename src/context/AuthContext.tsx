@@ -223,11 +223,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onFocus = () => {
-      if (session?.user?.id) refresh()
+      if (session?.user?.id) {
+        refresh()
+        refreshSettings()
+      }
     }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [refresh, session?.user?.id])
+  }, [refresh, refreshSettings, session?.user?.id])
 
   useEffect(() => {
     const channel = supabase
