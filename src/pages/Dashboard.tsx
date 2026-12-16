@@ -29,12 +29,16 @@ export function Dashboard() {
   const [showPromo, setShowPromo] = useState(false)
 
   useEffect(() => {
-    if (!settings?.enable_user_tournament_create) return
+    if (!settings?.enable_user_tournament_create || !profile?.can_create_user_tournaments) return
     if (profile?.can_organise) return
+    if (settings?.promo_show_always) {
+      setShowPromo(true)
+      return
+    }
     const key = 'hideCreatePromoSession'
     if (sessionStorage.getItem(key)) return
     setShowPromo(true)
-  }, [settings?.enable_user_tournament_create, profile?.can_organise])
+  }, [settings?.enable_user_tournament_create, settings?.promo_show_always, profile?.can_create_user_tournaments, profile?.can_organise])
 
   const { data, loading, error, reload } = useAsync(async () => {
     if (!profile) return null
@@ -76,18 +80,18 @@ export function Dashboard() {
       <Modal
         open={showPromo}
         onClose={() => {
-          sessionStorage.setItem('hideCreatePromoSession', '1')
+          if (!settings?.promo_show_always) sessionStorage.setItem('hideCreatePromoSession', '1')
           setShowPromo(false)
         }}
         title="Create your own tournament"
         footer={
           <>
             <Button variant="ghost" onClick={() => {
-              sessionStorage.setItem('hideCreatePromoSession', '1')
+              if (!settings?.promo_show_always) sessionStorage.setItem('hideCreatePromoSession', '1')
               setShowPromo(false)
             }}>Close</Button>
             <Button onClick={() => {
-              sessionStorage.setItem('hideCreatePromoSession', '1')
+              if (!settings?.promo_show_always) sessionStorage.setItem('hideCreatePromoSession', '1')
               setShowPromo(false)
               navigate('/app/create-tournament')
             }}>Create now</Button>
@@ -195,7 +199,7 @@ export function Dashboard() {
           <b>History</b>
           <small>Every rupee movement</small>
         </Link>
-        {(profile?.can_organise || settings?.enable_user_tournament_create) && (
+        {(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments)) && (
           <Link to="/app/create-tournament" className="quick-tile">
             <span className="quick-icon green"><Trophy size={19} /></span>
             <b>Create tournament</b>

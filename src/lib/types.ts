@@ -268,6 +268,7 @@ export interface AppSettings {
   user_tournament_create_fee: number
   tournament_promotion_fee: number
   tournament_promotion_minutes: number
+  promo_show_always: boolean
   updated_at: string
 }
 

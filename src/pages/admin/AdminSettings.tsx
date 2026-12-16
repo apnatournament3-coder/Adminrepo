@@ -57,6 +57,7 @@ interface FormState {
   user_tournament_create_fee: string
   tournament_promotion_fee: string
   tournament_promotion_minutes: string
+  promo_show_always: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -88,6 +89,7 @@ const blank: FormState = {
   user_tournament_create_fee: '0',
   tournament_promotion_fee: '10',
   tournament_promotion_minutes: '30',
+  promo_show_always: false,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -134,6 +136,7 @@ export function AdminSettings() {
       user_tournament_create_fee: String(settings.user_tournament_create_fee ?? 0),
       tournament_promotion_fee: String(settings.tournament_promotion_fee ?? 10),
       tournament_promotion_minutes: String(settings.tournament_promotion_minutes ?? 30),
+      promo_show_always: settings.promo_show_always ?? false,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -177,6 +180,7 @@ export function AdminSettings() {
         user_tournament_create_fee: Number(form.user_tournament_create_fee || 0),
         tournament_promotion_fee: Number(form.tournament_promotion_fee || 10),
         tournament_promotion_minutes: Number(form.tournament_promotion_minutes || 30),
+        promo_show_always: form.promo_show_always,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -406,6 +410,13 @@ export function AdminSettings() {
                 <Field label="Promotion duration (minutes)" hint="How long boost lasts (1–1440)">
                   <Input type="number" inputMode="numeric" value={form.tournament_promotion_minutes} onChange={(e) => update('tournament_promotion_minutes', e.target.value)} min={1} max={1440} />
                 </Field>
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Show create popup every time</b>
+                  <small>When ON, users see the “Create your own tournament” popup every time they open the app (if feature is on). When OFF, shown once per session.</small>
+                </div>
+                <Switch checked={form.promo_show_always} onChange={(v) => update('promo_show_always', v)} label="Show create popup every time" />
               </div>
             </div>
           </section>
