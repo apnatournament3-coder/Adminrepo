@@ -67,10 +67,11 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const slotsNum = Math.max(0, Math.min(200, Number(slots) || 0))
   const feeNum = Math.max(0, Math.min(10000, Number(fee) || 0))
   const pool = slotsNum * feeNum
-  const wShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitW) || 0) : (settings?.winner_share ?? 40)
-  const oShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitO) || 0) : (settings?.organiser_share ?? 20)
-  const cShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitC) || 0) : (settings?.checker_share ?? 20)
-  const aShare = (profile?.can_set_custom_splits && useCustomSplits) ? (Number(splitA) || 0) : (settings?.admin_share ?? 20)
+  const isPaidCreator = !profile?.can_organise && settings?.enable_user_tournament_create
+  const wShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitW) || 0) : (isPaidCreator ? Math.max(50, settings?.winner_share ?? 50) : (settings?.winner_share ?? 40))
+  const oShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitO) || 0) : (isPaidCreator ? 0 : (settings?.organiser_share ?? 20))
+  const cShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitC) || 0) : (isPaidCreator ? 0 : (settings?.checker_share ?? 20))
+  const aShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitA) || 0) : (isPaidCreator ? (100 - wShare) : (settings?.admin_share ?? 20))
   const startDate = start ? new Date(start) : null
   const tooSoon = !startDate || startDate.getTime() < Date.now() + 9.5 * 60_000
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
@@ -296,7 +297,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
               </div>
             </div>
 
-            {profile?.can_set_custom_splits && (
+            {profile?.can_set_custom_splits && !isPaidCreator && (
               <div className="card-soft" style={{padding:'12px', marginBottom:12}}>
                 <label style={{display:'flex', gap:8, alignItems:'center', fontSize:13}}>
                   <input type="checkbox" checked={useCustomSplits} onChange={e=>setUseCustomSplits(e.target.checked)} /> Use custom splits (must total 100%)
@@ -318,22 +319,41 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
                 <span>Collected pool</span>
                 <b>{formatINR(pool)}</b>
               </div>
-              <div className="split-preview-row winner"><span><Trophy size={14} /> Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
-              <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
-              <div className="split-preview-row"><span><Sparkles size={14} /> Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
-              <div className="split-preview-row"><span><Wallet size={14} /> You</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
-              <div className="breakdown-note">
-                <Info size={13} /> Only filled slots are counted. Prize money is calculated automatically.
-              </div>
+              {isPaidCreator ? (
+                <>
+                  <div className="split-preview-row winner"><span><Trophy size={14} /> Winner receives</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
+                  <div className="breakdown-note">
+                    <Info size={13} /> Prize is paid to the winner from the collected pool (based on filled slots). You paid the tournament creation fee in advance.
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="split-preview-row winner"><span><Trophy size={14} /> Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><Sparkles size={14} /> Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><Wallet size={14} /> You</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
+                  <div className="breakdown-note">
+                    <Info size={13} /> Only filled slots are counted. Prize money is calculated automatically.
+                  </div>
+                </>
+              )}
             </div>
 
             <Button type="submit" block size="lg" loading={busy} icon={Save} disabled={settings?.maintenance_mode}>
-              Publish tournament
+              {isPaidCreator && (settings?.user_tournament_create_fee ?? 0) > 0
+                ? `Pay ${formatINR(settings?.user_tournament_create_fee ?? 0)} & Publish`
+                : 'Publish tournament'}
             </Button>
-            <Link to="/organiser" className="btn btn-ghost btn-sm btn-block">Cancel</Link>
-            <div className="publish-note">
-              <ShieldCheck size={13} /> You must submit room details and winner proof on time. Late results auto-refund every player.
-            </div>
+            <Link to={backTo} className="btn btn-ghost btn-sm btn-block">Cancel</Link>
+            {isPaidCreator ? (
+              <div className="publish-note">
+                <ShieldCheck size={13} /> Creation fee is paid in advance from your wallet (non-refundable). If enough players do not join or any issue happens, admin/platform is not responsible; you are responsible for sharing/joining. Follow all rules.
+              </div>
+            ) : (
+              <div className="publish-note">
+                <ShieldCheck size={13} /> You must submit room details and winner proof on time. Late results auto-refund every player.
+              </div>
+            )}
           </section>
         </aside>
       </form>

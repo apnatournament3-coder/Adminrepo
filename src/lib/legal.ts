@@ -37,7 +37,10 @@ You must be 18 or older to add money or withdraw. One account per person. Boosti
 If a tournament is cancelled by the organiser, admin or the automatic 6-hour safety rule, entry fees are returned automatically to the wallet. Withdrawal requests are reviewed manually.
 
 10. Contact
-Use in-app Support or email apnatournament3@gmail.com. Grievance requests are acknowledged within 48 hours.`
+Use in-app Support or email apnatournament3@gmail.com. Grievance requests are acknowledged within 48 hours.
+
+11. User-created (paid) tournaments
+If you create a tournament using the “Create your own tournament” feature, the creation fee shown at publish time is charged from your wallet immediately and is non-refundable. Prize amounts shown in the preview are calculated from the collected pool of filled slots. If your tournament does not fill enough players, or if any issue occurs due to your actions (for example not providing room details on time, sharing wrong details, or poor management), the platform and admin are not responsible. You are solely responsible for your tournament. The platform does not guarantee participants or outcomes for user-created tournaments.`
 
 export const terms = `APKA TOURNAMENT — TERMS OF USE
 Last updated: 15 December 2026
