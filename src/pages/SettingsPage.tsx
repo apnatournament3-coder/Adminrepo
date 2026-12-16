@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -26,13 +26,12 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { toggleMyRole, updateProfile, uploadPublic } from '../lib/api'
 import { adminChangePassword, adminSetupPassword, adminUnlock, changePassword, compressImage } from '../lib/auth'
-import { privacyPolicy, terms } from '../lib/legal'
 import { Alert, Avatar, Badge, Button, Field, Input, Modal, PageHead, Switch } from '../components/ui'
 import { errorMessage, formatDate, isBanned } from '../lib/utils'
 import { getBgMusicOn, getTapSoundOn, setBgMusicOn, setTapSoundOn, applyBgMusic } from '../lib/sound'
 
 export function SettingsPage() {
-  const { profile, settings, refreshProfile, logout } = useAuth()
+  const { profile, settings, refreshProfile, refreshSettings, logout } = useAuth()
   const { success, toast } = useToast()
   const navigate = useNavigate()
 
@@ -51,6 +50,10 @@ export function SettingsPage() {
   const [bgMusic, setBgMusic] = useState(getBgMusicOn())
   const [tapSound, setTapSound] = useState(getTapSoundOn())
   const tapTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    refreshSettings().catch(() => null)
+  }, [])
 
   const [adminOpen, setAdminOpen] = useState(false)
   const [adminPass, setAdminPass] = useState('')
@@ -331,9 +334,7 @@ export function SettingsPage() {
             {settings?.logo_tap_admin !== false && taps > 0 && taps < 10 && <span className="tap-count">{taps}/10</span>}
             {settings?.logo_tap_admin === false ? (
               <div
-                style={{position:'absolute', inset:0, cursor:'not-allowed', background:'rgba(0,0,0,0.01)'}}
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setTaps(0) }}
-                onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); setTaps(0) }}
+                style={{position:'absolute', inset:0, cursor:'not-allowed'}}
                 aria-hidden="true"
               />
             ) : (
@@ -418,7 +419,7 @@ export function SettingsPage() {
         size="lg"
         footer={<Button onClick={() => setLegal(null)}>Close</Button>}
       >
-        <div className="legal-scroll"><pre>{legal === 'privacy' ? privacyPolicy : terms}</pre></div>
+        <div className="legal-scroll"><pre>{legal === 'privacy' ? (settings?.privacy_policy || 'Not set') : (settings?.terms || 'Not set')}</pre></div>
       </Modal>
 
       <Modal

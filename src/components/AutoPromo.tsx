@@ -28,7 +28,7 @@ function todayKey() {
 }
 
 export function AutoPromo() {
-  const { session } = useAuth()
+  const { session, settings } = useAuth()
   const location = useLocation()
   const lastSent = useRef(0)
   const seenTournamentIds = useRef<Set<string>>(new Set())
@@ -36,6 +36,7 @@ export function AutoPromo() {
 
   useEffect(() => {
     if (!session?.user?.id) return
+    if (settings?.auto_notify === false) return
     const uid = session.user.id
 
     const canSendLocal = () => {
