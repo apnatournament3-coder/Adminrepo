@@ -322,9 +322,9 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
               {isPaidCreator ? (
                 <>
                   <div className="split-preview-row winner"><span><Trophy size={14} /> Winner receives</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
-                  <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker receives</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><Wallet size={14} /> You receive</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
                   <div className="breakdown-note">
-                    <Info size={13} /> Amounts are from the collected pool (based on filled slots). Winner and checker are paid after result verification. You paid the tournament creation fee in advance (non-refundable).
+                    <Info size={13} /> Amounts are from the collected pool (based on filled slots). You paid the creation fee in advance (non-refundable).
                   </div>
                 </>
               ) : (
