@@ -126,6 +126,15 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
     }
   }
 
+  useEffect(() => {
+    if (loading) return
+    const allowed = Boolean(profile?.can_organise || (settings?.enable_user_tournament_create && profile?.can_create_user_tournaments))
+    if (!allowed) {
+      toast('Creating tournaments is currently not available for your account.', 'error')
+      navigate(backTo, { replace: true })
+    }
+  }, [loading, profile?.can_organise, settings?.enable_user_tournament_create, profile?.can_create_user_tournaments, backTo, navigate, toast])
+
   if (loading) {
     return (
       <div className="stack">
@@ -220,13 +229,15 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
                   <Input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="e.g. 1234" maxLength={40} />
                 </Field>
               )}
-              <div className="gateway-row">
-                <div>
-                  <b>Private tournament</b>
-                  <small>Not shown in public lists. Share the link with friends to join.</small>
+              {settings?.allow_private_tournaments !== false && (
+                <div className="gateway-row">
+                  <div>
+                    <b>Private tournament</b>
+                    <small>Not shown in public lists. Share the link with friends to join.</small>
+                  </div>
+                  <Switch checked={isPrivate} onChange={setIsPrivate} label="Private tournament" />
                 </div>
-                <Switch checked={isPrivate} onChange={setIsPrivate} label="Private tournament" />
-              </div>
+              )}
             </div>
           </section>
 
