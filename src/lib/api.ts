@@ -116,6 +116,7 @@ export async function getSettings(): Promise<AppSettings | null> {
     user_verify_extra_hours: num(data.user_verify_extra_hours),
     prize_hold_hours: num(data.prize_hold_hours),
     report_window_hours: num(data.report_window_hours),
+    enable_admin_cleanup: Boolean(data.enable_admin_cleanup),
   }
 }
 

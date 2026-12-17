@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Database,
+  Power,
   ReceiptText,
   RefreshCw,
   ShieldAlert,
@@ -15,6 +16,7 @@ import { useToast } from '../../context/ToastContext'
 import {
   adminCleanupTournaments,
   adminCleanupTransactions,
+  adminUpdateSettings,
   type CleanupTournamentsResult,
   type CleanupTransactionsResult,
 } from '../../lib/api'
@@ -34,8 +36,10 @@ const STATUS_OPTIONS: Array<{ value: string; label: string; hint: string }> = [
 const ACTIVE_STATUSES = new Set(['upcoming', 'full', 'live', 'awaiting_verification', 'disputed'])
 
 export function AdminCleanup() {
-  const { profile } = useAuth()
+  const { profile, settings, refreshSettings } = useAuth()
   const { toast, success } = useToast()
+  const [toggleBusy, setToggleBusy] = useState(false)
+  const enabled = Boolean(settings?.enable_admin_cleanup)
 
   // Transactions cleanup
   const [txnDays, setTxnDays] = useState('30')
@@ -66,6 +70,7 @@ export function AdminCleanup() {
   }
 
   const runTxnCleanup = async () => {
+    if (!enabled) return toast('Data cleanup is turned off.', 'error')
     setTxnBusy(true)
     try {
       const olderThanDays = txnNoAgeLimit ? null : Number(txnDays)
@@ -95,6 +100,7 @@ export function AdminCleanup() {
   }
 
   const runTournamentCleanup = async () => {
+    if (!enabled) return toast('Data cleanup is turned off.', 'error')
     setTourBusy(true)
     try {
       if (statuses.length === 0) throw new Error('Select at least one tournament status to clean.')
@@ -140,6 +146,45 @@ export function AdminCleanup() {
         right={<Badge tone="warn"><Database size={12} /> Admin only</Badge>}
       />
 
+      <section className="card">
+        <div className="card-head">
+          <h2><Power size={17} /> Data cleanup master switch</h2>
+          <Badge tone={enabled ? 'success' : 'danger'}>{enabled ? 'Enabled' : 'Off (safe)'}</Badge>
+        </div>
+        <p className="small-copy">
+          Turn this OFF to block all cleanup and tournament-delete actions. When OFF, no data can be deleted from this page
+          and admin delete actions are also blocked by the server.
+        </p>
+        <div className="gateway-row">
+          <div>
+            <b>Allow data cleanup / delete</b>
+            <small>{enabled ? 'Cleanup tools are active. Turn off when you do not want any data deletion.' : 'All cleanup and delete actions are blocked right now.'}</small>
+          </div>
+          <Switch
+            checked={enabled}
+            onChange={async (v) => {
+              setToggleBusy(true)
+              try {
+                await adminUpdateSettings({ enable_admin_cleanup: v })
+                await refreshSettings()
+                success(v ? 'Data cleanup enabled.' : 'Data cleanup turned off. No data can be deleted now.')
+              } catch (err) {
+                toast(errorMessage(err), 'error')
+              } finally {
+                setToggleBusy(false)
+              }
+            }}
+            label="Enable data cleanup"
+            disabled={toggleBusy}
+          />
+        </div>
+        {!enabled && (
+          <Alert tone="info" title="Cleanup is off">
+            The sections below are disabled. Turn the master switch ON only when you intentionally want to delete old/test data.
+          </Alert>
+        )}
+      </section>
+
       <Alert tone="warn" title="Use with care">
         Deletions are permanent and cannot be undone. The cleanup runs inside safe database functions: locked prize
         amounts that are deleted are first released into the player&apos;s available wallet balance, and all actions are
@@ -162,7 +207,7 @@ export function AdminCleanup() {
               <b>No age limit</b>
               <small>Ignore the age field and match all transactions (use a user ID or a small scope to avoid deleting everything).</small>
             </div>
-            <Switch checked={txnNoAgeLimit} onChange={setTxnNoAgeLimit} label="No age limit for transactions" />
+            <Switch checked={txnNoAgeLimit} onChange={setTxnNoAgeLimit} label="No age limit for transactions" disabled={!enabled} />
           </div>
           <div className="form-two">
             <Field label="Older than (days)" hint="Only transactions created before this many days ago are eligible.">
@@ -170,7 +215,7 @@ export function AdminCleanup() {
                 type="number"
                 min={0}
                 value={txnDays}
-                disabled={txnNoAgeLimit}
+                disabled={!enabled || txnNoAgeLimit}
                 onChange={(e) => setTxnDays(e.target.value)}
               />
             </Field>
@@ -179,6 +224,7 @@ export function AdminCleanup() {
                 value={txnUser}
                 onChange={(e) => setTxnUser(e.target.value)}
                 placeholder="e.g. 00000000-0000-0000-0000-000000000000"
+                disabled={!enabled}
               />
             </Field>
           </div>
@@ -187,7 +233,7 @@ export function AdminCleanup() {
               <b>Include locked transactions (safe release)</b>
               <small>Before deleting locked prize/hold transactions, their held amount is released to the user&apos;s available balance and the matching wallet lock is cleared.</small>
             </div>
-            <Switch checked={txnIncludeLocked} onChange={setTxnIncludeLocked} label="Include locked transactions" />
+            <Switch checked={txnIncludeLocked} onChange={setTxnIncludeLocked} label="Include locked transactions" disabled={!enabled} />
           </div>
 
           {txnResult && (
@@ -197,7 +243,7 @@ export function AdminCleanup() {
             </Alert>
           )}
 
-          <Button type="button" variant="danger" icon={Trash2} onClick={() => setTxnConfirm(true)} disabled={txnBusy}>
+          <Button type="button" variant="danger" icon={Trash2} onClick={() => setTxnConfirm(true)} disabled={!enabled || txnBusy}>
             Review & clean transactions
           </Button>
         </div>
@@ -223,6 +269,7 @@ export function AdminCleanup() {
                     type="checkbox"
                     checked={statuses.includes(opt.value)}
                     onChange={() => toggleStatus(opt.value)}
+                    disabled={!enabled}
                   />
                   <span>
                     <b>{opt.label}</b> <small className="muted-note">— {opt.hint}</small>
@@ -237,7 +284,7 @@ export function AdminCleanup() {
               <b>No age limit</b>
               <small>Ignore the age field and match all tournaments in the selected statuses.</small>
             </div>
-            <Switch checked={tourNoAgeLimit} onChange={setTourNoAgeLimit} label="No age limit for tournaments" />
+            <Switch checked={tourNoAgeLimit} onChange={setTourNoAgeLimit} label="No age limit for tournaments" disabled={!enabled} />
           </div>
           <div className="form-two">
             <Field label="Older than (days)" hint="Uses the tournament creation date. 0 means any age.">
@@ -245,7 +292,7 @@ export function AdminCleanup() {
                 type="number"
                 min={0}
                 value={tourDays}
-                disabled={tourNoAgeLimit}
+                disabled={!enabled || tourNoAgeLimit}
                 onChange={(e) => setTourDays(e.target.value)}
               />
             </Field>
@@ -254,7 +301,7 @@ export function AdminCleanup() {
                 <b>Also delete linked transactions</b>
                 <small>Removes entry fees, refunds, creation fees, boosts, payouts/share credits linked to these tournaments.</small>
               </div>
-              <Switch checked={tourDeleteTxns} onChange={setTourDeleteTxns} label="Delete linked transactions" />
+              <Switch checked={tourDeleteTxns} onChange={setTourDeleteTxns} label="Delete linked transactions" disabled={!enabled} />
             </div>
           </div>
 
@@ -263,7 +310,7 @@ export function AdminCleanup() {
               <b>Force active / pending statuses</b>
               <small>Required if you selected upcoming, full, live, awaiting verification or disputed. Players are refunded automatically before the tournament is deleted.</small>
             </div>
-            <Switch checked={tourForce} onChange={setTourForce} label="Force active statuses" />
+            <Switch checked={tourForce} onChange={setTourForce} label="Force active statuses" disabled={!enabled} />
           </div>
 
           {selectedHasActive && (
@@ -281,7 +328,7 @@ export function AdminCleanup() {
             </Alert>
           )}
 
-          <Button type="button" variant="danger" icon={Trash2} onClick={() => setTourConfirm(true)} disabled={tourBusy}>
+          <Button type="button" variant="danger" icon={Trash2} onClick={() => setTourConfirm(true)} disabled={!enabled || tourBusy}>
             Review & clean tournaments
           </Button>
         </div>
