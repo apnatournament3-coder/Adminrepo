@@ -271,6 +271,7 @@ export interface AppSettings {
   promo_show_always: boolean
   allow_private_tournaments: boolean
   allow_custom_splits_user_tournaments: boolean
+  user_tournaments_admin_verify_no_checker: boolean
   updated_at: string
 }
 

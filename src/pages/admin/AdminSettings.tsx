@@ -60,6 +60,7 @@ interface FormState {
   promo_show_always: boolean
   allow_private_tournaments: boolean
   allow_custom_splits_user_tournaments: boolean
+  user_tournaments_admin_verify_no_checker: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -94,6 +95,7 @@ const blank: FormState = {
   promo_show_always: false,
   allow_private_tournaments: true,
   allow_custom_splits_user_tournaments: false,
+  user_tournaments_admin_verify_no_checker: false,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -143,6 +145,7 @@ export function AdminSettings() {
       promo_show_always: settings.promo_show_always ?? false,
       allow_private_tournaments: settings.allow_private_tournaments ?? true,
       allow_custom_splits_user_tournaments: settings.allow_custom_splits_user_tournaments ?? false,
+      user_tournaments_admin_verify_no_checker: settings.user_tournaments_admin_verify_no_checker ?? false,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -189,6 +192,7 @@ export function AdminSettings() {
         promo_show_always: form.promo_show_always,
         allow_private_tournaments: form.allow_private_tournaments,
         allow_custom_splits_user_tournaments: form.allow_custom_splits_user_tournaments,
+        user_tournaments_admin_verify_no_checker: form.user_tournaments_admin_verify_no_checker,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -439,6 +443,13 @@ export function AdminSettings() {
                   <small>When ON and user has permission, paid creators can set custom prize splits (must follow rules).</small>
                 </div>
                 <Switch checked={form.allow_custom_splits_user_tournaments} onChange={(v) => update('allow_custom_splits_user_tournaments', v)} label="Allow custom splits for paid creators" />
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Admin verifies user-created tournaments (no checker)</b>
+                  <small>When ON, tournaments created by paid users are verified by admin only; checker share goes to admin. Organiser-created tournaments keep checker flow.</small>
+                </div>
+                <Switch checked={form.user_tournaments_admin_verify_no_checker} onChange={(v) => update('user_tournaments_admin_verify_no_checker', v)} label="Admin verifies user-created tournaments (no checker)" />
               </div>
             </div>
           </section>
