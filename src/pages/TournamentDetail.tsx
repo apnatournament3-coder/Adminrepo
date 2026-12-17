@@ -358,12 +358,17 @@ export function TournamentDetail() {
 
   const share = async () => {
     const url = window.location.href
+    const downloadUrl = 'https://github.com/apnatournament3-coder/Adminrepo/releases/latest/download/apka-tournament.apk'
+    const winnerShare = settings?.winner_share ?? 40
+    const pool = (tournament?.entry_fee ?? 0) * (tournament?.joined_count ?? 0)
+    const winnerPrize = Math.floor((pool * winnerShare) / 100)
+    const text = `🏆 ${tournament?.title ?? 'Tournament'}\n🎮 ${tournament?.game?.name ?? 'Game'} • ${tournament?.mode ?? ''}\n💰 Entry ₹${tournament?.entry_fee ?? 0} • Winner prize ~₹${winnerPrize}\n🔗 Join: ${url}\n📲 Download app: ${downloadUrl}`
     try {
       if (navigator.share) {
-        await navigator.share({ title: tournament.title, text: `Join ${tournament.title} on Apka Tournament`, url })
+        await navigator.share({ title: tournament?.title || 'Apka Tournament', text, url })
       } else {
-        await navigator.clipboard.writeText(url)
-        success('Link copied.')
+        await navigator.clipboard.writeText(text)
+        success('Share message copied.')
       }
     } catch {
       /* cancelled */
