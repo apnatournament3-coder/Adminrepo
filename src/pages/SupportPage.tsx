@@ -37,11 +37,11 @@ const faqs = [
   },
   {
     q: 'When do I get the room ID?',
-    a: 'Room ID and password unlock automatically 5 minutes before the start time. You must have joined the tournament to see them.',
+    a: 'Room ID and password unlock automatically shortly before the start time (as set by the platform). You must have joined the tournament to see them.',
   },
   {
     q: 'My match was cancelled. Where is my refund?',
-    a: 'Cancelled matches are refunded automatically to your wallet. If a result is not approved within 6 hours of start, the safety rule cancels and refunds every entry.',
+    a: 'Cancelled matches are refunded automatically to your wallet. If a result is not submitted/approved in time (as set by the platform), the match may be cancelled and refunds issued as per rules.',
   },
   {
     q: 'Why is my prize locked?',

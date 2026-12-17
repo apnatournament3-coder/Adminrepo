@@ -48,8 +48,8 @@ Last updated: 15 December 2026
 1. Apka Tournament is a platform for skill-based gaming competitions. You must be 18+ to transact.
 2. One account per person. Your username, phone and email must be accurate and unique.
 3. Entry fees are deducted from your wallet when you join. Slots are assigned randomly.
-4. Room ID and password unlock 5 minutes before the scheduled start. Sharing them with non-participants is prohibited.
-5. The organiser must submit the winner and full-match recording within 6 hours. A scam checker (not the organiser) verifies the proof. If proof is missing or not approved within 6 hours, the match is cancelled and every entry fee is refunded automatically.
+4. Room ID and password unlock shortly before the scheduled start (as set by the platform). Sharing them with non-participants is prohibited.
+5. The organiser must submit the winner and full-match recording within the allowed time after start (as set by the platform). A scam checker (not the organiser) verifies the proof. If proof is not submitted/approved in time, the match may be cancelled and entry fees refunded as per rules.
 6. Prize split is calculated by the platform from the actual collected pool: winner, organiser, checker and platform shares are shown before you join. A partially filled tournament is split using the same percentages.
 7. Winner prizes are held for 24 hours before withdrawal. All withdrawals are paid manually after review to the UPI ID provided.
 8. Abuse, fake UTRs, duplicate accounts, collusion, hacking, account sharing or fake proof can lead to balance holds, bans and forfeiture. Admin decisions on cheating are final after review.

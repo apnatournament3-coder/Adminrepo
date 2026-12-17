@@ -190,7 +190,7 @@ export function Dashboard() {
               <span><CalendarClock size={14} /> {formatDateTime(nextEntry.tournament.start_time)}</span>
             </div>
             <div className="next-note">
-              Room ID & password unlock 5 minutes before start.
+              Room ID & password unlock shortly before start (as set by admin).
             </div>
           </div>
           <div className="next-match-cta">
