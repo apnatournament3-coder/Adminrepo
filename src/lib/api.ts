@@ -174,6 +174,12 @@ export async function getTournaments(filters: TournamentFilters = {}): Promise<T
   return list
 }
 
+export async function getTournamentByJoinCode(code: string): Promise<{ id: string; title: string; join_code: string; is_private: boolean; status: string }> {
+  const { data, error } = await supabase.rpc('get_tournament_by_join_code', { p_code: code })
+  if (error) fail(error)
+  return data as any
+}
+
 export async function getTournament(id: string, userId?: string): Promise<Tournament | null> {
   const { data, error } = await supabase.from('tournaments').select('*').eq('id', id).maybeSingle()
   if (error) fail(error)

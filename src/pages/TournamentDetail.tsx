@@ -362,7 +362,8 @@ export function TournamentDetail() {
     const winnerShare = settings?.winner_share ?? 40
     const pool = (tournament?.entry_fee ?? 0) * (tournament?.joined_count ?? 0)
     const winnerPrize = Math.floor((pool * winnerShare) / 100)
-    const text = `🏆 ${tournament?.title ?? 'Tournament'}\n🎮 ${tournament?.game?.name ?? 'Game'} • ${tournament?.mode ?? ''}\n💰 Entry ₹${tournament?.entry_fee ?? 0} • Winner prize ~₹${winnerPrize}\n🔗 Join: ${url}\n📲 Download app: ${downloadUrl}`
+    const codeLine = tournament?.join_code ? `\n🔑 Join code: ${tournament.join_code}` : ''
+    const text = `🏆 ${tournament?.title ?? 'Tournament'}\n🎮 ${tournament?.game?.name ?? 'Game'} • ${tournament?.mode ?? ''}\n💰 Entry ₹${tournament?.entry_fee ?? 0} • Winner prize ~₹${winnerPrize}${codeLine}\n🔗 Join: ${url}\n📲 Download app: ${downloadUrl}`
     try {
       if (navigator.share) {
         await navigator.share({ title: tournament?.title || 'Apka Tournament', text, url })
@@ -413,6 +414,11 @@ export function TournamentDetail() {
             <Avatar name={tournament.organiser?.username} size={26} />
             <span>Hosted by <b>@{tournament.organiser?.username ?? 'organiser'}</b></span>
           </div>
+          {tournament.join_code && (
+            <div style={{ marginTop: 8, fontSize: 13, opacity: 0.95 }}>
+              Join code: <b style={{ letterSpacing: 1 }}>{tournament.join_code}</b>
+            </div>
+          )}
         </div>
       </div>
 
