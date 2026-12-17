@@ -4,7 +4,7 @@
 --  - joined users get room details/notification at 9:50 (10 min before)
 --  - creator must start match by 10:00; grace until 10:05 then auto-cancel
 --  - if room details missing by 9:50 => auto-cancel
---  - join closes 10 minutes before start
+--  - join closes at start time
 
 create or replace function public.create_tournament(
   p_game uuid,
@@ -149,8 +149,7 @@ begin
   select * into v_t from public.tournaments where id = p_tournament for update;
   if not found then raise exception 'Tournament not found.'; end if;
   if not (v_t.status in ('upcoming','full')) then raise exception 'This tournament is not open for joining.'; end if;
-  if now() >= v_t.start_time - interval '10 minutes' then raise exception 'Joining closes 10 minutes before start time.'; end if;
-  if v_t.start_time <= now() then raise exception 'This tournament has already started.'; end if;
+  if now() >= v_t.start_time then raise exception 'Joining closed because match start time has reached.'; end if;
   select * into v_game from public.games where id = v_t.game_id;
   if not found then raise exception 'Game is unavailable.'; end if;
   if exists (select 1 from public.bans where user_id = v_user) then raise exception 'Your account is banned from joining tournaments.'; end if;

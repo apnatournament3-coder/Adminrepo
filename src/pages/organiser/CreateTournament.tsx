@@ -37,7 +37,7 @@ function buildDefaultRules(settings: AppSettings | null, isUserCreator: boolean)
     : 'Winner prizes are credited immediately to the winner’s available wallet balance.'
 
   return `1. Join the room with the exact in-game name and UID you registered.
-2. Joining closes 10 minutes before the start time. Start time must be at least 15 minutes from publishing.
+2. Joining closes at start time. Start time must be at least 15 minutes from publishing.
 3. The ${creator} can add room ID and password anytime, but it must be added at least 10 minutes before start (example: for 10:00 start, add by 9:50). If room details are not added by then, the tournament is cancelled and entry fees are refunded.
 4. Room ID and password become visible to joined players 10 minutes before start. Do not share them with anyone.
 5. The match must be started on time. If the match is not started by start time, a 5-minute extra window is given (example: 10:00 to 10:05). If still not started by then, the match is cancelled, entry fees are refunded, and strike/points penalty is applied to the ${creator}.
@@ -81,7 +81,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const allowCustomSplits = Boolean(profile?.can_set_custom_splits && (!isUserCreator || settings?.allow_custom_splits_user_tournaments))
   // Fixed timing rules (admin panel timing removed)
   const minLeadMin = 15
-  const joinCloseMin = 10
+  const joinCloseMin = 0
   const revealMin = 10
   const resultDeadlineHours = 6
   const prizeHoldHours = 0
@@ -315,7 +315,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
                   <Input type="number" min={0} max={10000} value={fee} onChange={(e) => setFee(e.target.value)} />
                 </Field>
               </div>
-              <Field label="Start date & time" hint={`At least ${minLeadMin} minutes ahead, within 30 days. Joining closes ${joinCloseMin} minutes before start.`}>
+              <Field label="Start date & time" hint={`At least ${minLeadMin} minutes ahead, within 30 days. Joining closes at start time.`}>
                 <Input type="datetime-local" value={start} onChange={(e) => { setStart(e.target.value); setStartTouched(true) }} />
               </Field>
               {startDate && <div className="muted-note">Selected: {formatDateTime(startDate.toISOString())}</div>}

@@ -147,7 +147,7 @@ export function TournamentDetail() {
     ? (settings?.user_min_start_lead_minutes ?? 10)
     : (settings?.org_min_start_lead_minutes ?? 10)
   // Fixed timing rules
-  const joinCloseMin: number = 10
+  const joinCloseMin: number = 0
   const revealMin: number = 10
   const roomGraceMin: number = 0
   const startOpenMin: number = 10
@@ -267,7 +267,7 @@ export function TournamentDetail() {
   const chkAmount = isUserTournament ? 0 : Math.round((pool * chkShare) / 100)
   const admAmount = isUserTournament ? 0 : Math.round((pool * admShare) / 100)
   const canAfford = wallet.balance >= tournament.entry_fee
-  const canJoinNow = tournament.status === 'upcoming' && secondsToStart > joinCloseMin * 60 && !joined && !banned && !settings?.maintenance_mode && tournament.joined_count < tournament.total_slots
+  const canJoinNow = tournament.status === 'upcoming' && secondsToStart > 0 && !joined && !banned && !settings?.maintenance_mode && tournament.joined_count < tournament.total_slots
   const resultBaseMs = new Date(tournament.started_at ?? tournament.start_time).getTime()
   const resultDeadlineAt = new Date(resultBaseMs + resultDeadlineHours * 3600_000).toISOString()
   const resultSubmitOpen = Boolean(tournament.started_at && tournament.ended_at) &&
@@ -772,7 +772,7 @@ export function TournamentDetail() {
                   <Button block size="lg" onClick={openJoin} disabled={!canAfford && tournament.entry_fee > 0} icon={Ticket}>
                     {tournament.entry_fee === 0 ? 'Join free' : `Join for ${formatINR(tournament.entry_fee)}`}
                   </Button>
-                  <small className="muted-note">Joining closes {joinCloseMin} minute{joinCloseMin === 1 ? '' : 's'} before start.</small>
+                  <small className="muted-note">Joining closes at start time.</small>
                   <Link to="/app/wallet?tab=deposit" className="btn btn-ghost btn-sm btn-block">
                     <Plus size={15} /> Add money to wallet
                   </Link>
@@ -791,7 +791,7 @@ export function TournamentDetail() {
                             ? 'Cancelled'
                             : tournament.joined_count >= tournament.total_slots
                               ? 'Slots full'
-                              : secondsToStart <= joinCloseMin * 60
+                              : secondsToStart <= 0
                                 ? 'Joining closed'
                                 : 'Joining unavailable'}
                 </Button>
