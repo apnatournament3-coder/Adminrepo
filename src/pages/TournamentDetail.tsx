@@ -150,7 +150,7 @@ export function TournamentDetail() {
   const joinCloseMin: number = 0
   const revealMin: number = 10
   const roomGraceMin: number = 0
-  const startOpenMin: number = 10
+  const startOpenMin: number = 0
   const startGraceMin: number = 5
   const resultDeadlineHours: number = 6
   const verifyExtraHours: number = 1
@@ -869,7 +869,7 @@ export function TournamentDetail() {
             <section className="card organiser-controls">
               <div className="card-head"><h2>Organiser controls</h2><Badge tone="brand">Host</Badge></div>
               <div className="oc-note">
-                <ShieldAlert size={14} /> Check players from {startOpenMin} minute{startOpenMin === 1 ? '' : 's'} before start. Start the match from {startOpenMin} minute{startOpenMin === 1 ? '' : 's'} before until {startGraceMin} minute{startGraceMin === 1 ? '' : 's'} after start time.
+                <ShieldAlert size={14} /> Check players from 10 minutes before start. Start button becomes active at start time and you can start until 5 minutes after start time.
               </div>
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <div className="start-timer-box">
