@@ -270,6 +270,7 @@ export interface AppSettings {
   tournament_promotion_minutes: number
   promo_show_always: boolean
   allow_private_tournaments: boolean
+  allow_custom_splits_user_tournaments: boolean
   updated_at: string
 }
 

@@ -59,6 +59,7 @@ interface FormState {
   tournament_promotion_minutes: string
   promo_show_always: boolean
   allow_private_tournaments: boolean
+  allow_custom_splits_user_tournaments: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -92,6 +93,7 @@ const blank: FormState = {
   tournament_promotion_minutes: '30',
   promo_show_always: false,
   allow_private_tournaments: true,
+  allow_custom_splits_user_tournaments: false,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -140,6 +142,7 @@ export function AdminSettings() {
       tournament_promotion_minutes: String(settings.tournament_promotion_minutes ?? 30),
       promo_show_always: settings.promo_show_always ?? false,
       allow_private_tournaments: settings.allow_private_tournaments ?? true,
+      allow_custom_splits_user_tournaments: settings.allow_custom_splits_user_tournaments ?? false,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -185,6 +188,7 @@ export function AdminSettings() {
         tournament_promotion_minutes: Number(form.tournament_promotion_minutes || 30),
         promo_show_always: form.promo_show_always,
         allow_private_tournaments: form.allow_private_tournaments,
+        allow_custom_splits_user_tournaments: form.allow_custom_splits_user_tournaments,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -428,6 +432,13 @@ export function AdminSettings() {
                   <small>When ON, creators can mark tournaments as private (not shown in public lists). When OFF, the option is hidden and blocked.</small>
                 </div>
                 <Switch checked={form.allow_private_tournaments} onChange={(v) => update('allow_private_tournaments', v)} label="Allow private tournaments" />
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Allow custom splits for paid creators</b>
+                  <small>When ON and user has permission, paid creators can set custom prize splits (must follow rules).</small>
+                </div>
+                <Switch checked={form.allow_custom_splits_user_tournaments} onChange={(v) => update('allow_custom_splits_user_tournaments', v)} label="Allow custom splits for paid creators" />
               </div>
             </div>
           </section>

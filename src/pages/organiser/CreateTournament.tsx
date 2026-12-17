@@ -68,10 +68,11 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const feeNum = Math.max(0, Math.min(10000, Number(fee) || 0))
   const pool = slotsNum * feeNum
   const isPaidCreator = !profile?.can_organise && settings?.enable_user_tournament_create
-  const wShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitW) || 0) : (isPaidCreator ? Math.max(50, settings?.winner_share ?? 50) : (settings?.winner_share ?? 40))
-  const oShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitO) || 0) : (settings?.organiser_share ?? 20)
-  const cShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitC) || 0) : (settings?.checker_share ?? 20)
-  const aShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitA) || 0) : (settings?.admin_share ?? 20)
+  const canUseCustom = Boolean(profile?.can_set_custom_splits && useCustomSplits && (!isPaidCreator || settings?.allow_custom_splits_user_tournaments))
+  const wShare = canUseCustom ? (Number(splitW) || 0) : (isPaidCreator ? Math.max(50, settings?.winner_share ?? 50) : (settings?.winner_share ?? 40))
+  const oShare = canUseCustom ? (Number(splitO) || 0) : (settings?.organiser_share ?? 20)
+  const cShare = canUseCustom ? (Number(splitC) || 0) : (settings?.checker_share ?? 20)
+  const aShare = canUseCustom ? (Number(splitA) || 0) : (settings?.admin_share ?? 20)
   const startDate = start ? new Date(start) : null
   const tooSoon = !startDate || startDate.getTime() < Date.now() + 9.5 * 60_000
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
@@ -297,13 +298,14 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
               </div>
             </div>
 
-            {profile?.can_set_custom_splits && !isPaidCreator && (
+            {profile?.can_set_custom_splits && (!isPaidCreator || settings?.allow_custom_splits_user_tournaments) && (
               <div className="card-soft" style={{padding:'12px', marginBottom:12}}>
                 <label style={{display:'flex', gap:8, alignItems:'center', fontSize:13}}>
                   <input type="checkbox" checked={useCustomSplits} onChange={e=>setUseCustomSplits(e.target.checked)} /> Use custom splits (must total 100%)
                 </label>
                 {useCustomSplits && (
                   <div className="form" style={{marginTop:10}}>
+                    {isPaidCreator && <small className="muted-note">For paid tournaments, winner share must be at least 50%.</small>}
                     <Field label="Winner %"><Input type="number" min={0} max={100} value={splitW} onChange={e=>setSplitW(e.target.value)} /></Field>
                     <Field label="Organiser %"><Input type="number" min={0} max={100} value={splitO} onChange={e=>setSplitO(e.target.value)} /></Field>
                     <Field label="Checker %"><Input type="number" min={0} max={100} value={splitC} onChange={e=>setSplitC(e.target.value)} /></Field>
