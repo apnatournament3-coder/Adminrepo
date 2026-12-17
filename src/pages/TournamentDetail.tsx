@@ -154,8 +154,8 @@ export function TournamentDetail() {
   const startGraceMin: number = 5
   const resultDeadlineHours: number = 6
   const verifyExtraHours: number = 1
-  const prizeHoldHours = settings?.prize_hold_hours ?? 24
-  const reportWindowHours = settings?.report_window_hours ?? 10
+  const prizeHoldHours = 0
+  const reportWindowHours = 10
   const adminOnlyVerify = Boolean(
     tournament?.is_private ||
     (isUserTournament && settings?.user_tournaments_admin_verify_no_checker),
@@ -570,7 +570,7 @@ export function TournamentDetail() {
               {isUserTournament
                 ? `Winner receives ${winnerShare}% and the creator receives ${100 - winnerShare}%. ${adminOnlyVerify ? 'This match is admin-verified (no checker share).' : ''} `
                 : `Winner ${winnerShare}% · organiser ${orgShare}% · checker ${chkShare}% · platform ${admShare}%. `}
-              {prizeHoldHours > 0 ? `Winner prize unlocks after ${prizeHoldHours} hour${prizeHoldHours === 1 ? '' : 's'}.` : 'Winner prize is credited instantly.'}
+              {prizeHoldHours > 0 ? `Winner prize unlocks after ${prizeHoldHours} hours.` : 'Winner prize is credited instantly.'}
             </div>
           </section>
 
@@ -989,7 +989,7 @@ export function TournamentDetail() {
               <LifeBuoyIcon />
               <div>
                 <b>Report unfair play</b>
-                <small>Ban a cheating player (within {reportWindowHours} hour{reportWindowHours === 1 ? '' : 's'} of match end).</small>
+                <small>Ban a cheating player (within {reportWindowHours} hours of match end).</small>
               </div>
               <Button size="sm" variant="danger" onClick={() => { setReportPlayer(''); setReportReason(''); setReportPenalise(false); setReportOpen(true) }}>Report</Button>
             </section>

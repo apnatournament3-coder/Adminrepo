@@ -561,26 +561,6 @@ export function AdminSettings() {
                 <Switch checked={form.promo_show_always} onChange={(v) => update('promo_show_always', v)} label="Show create popup every time" />
               </div>
             </div>
-
-          </section>
-
-          {/* ============ SHARED TIMING POLICIES ============ */}
-          <section className="card">
-            <div className="card-head"><h2><Clock size={17} /> Shared payout & reporting rules</h2><Badge tone="info">All tournaments</Badge></div>
-            <p className="small-copy">These rules apply to both organiser-created and user-created tournaments.</p>
-            <div className="form">
-              <div className="form-two">
-                <Field label="Winner prize hold (hours)" hint="Winners can withdraw prize money after this many hours. Set 0 to credit immediately.">
-                  <Input type="number" min={0} max={720} value={form.prize_hold_hours} onChange={(e) => update('prize_hold_hours', e.target.value)} />
-                </Field>
-                <Field label="Unfair-play report window (hours)" hint="How long after a match ends players/checkers can report cheating and trigger a ban review.">
-                  <Input type="number" min={1} max={720} value={form.report_window_hours} onChange={(e) => update('report_window_hours', e.target.value)} />
-                </Field>
-              </div>
-              <div className="breakdown-note">
-                <Coins size={13} /> Currently: winner prizes are held for {hold === 0 ? 'no hold (credited immediately)' : `${hold} hour${hold === 1 ? '' : 's'}`}; unfair-play reports stay open for {reportWindow} hour{reportWindow === 1 ? '' : 's'} after match end.
-              </div>
-            </div>
           </section>
 
           <section className="card">

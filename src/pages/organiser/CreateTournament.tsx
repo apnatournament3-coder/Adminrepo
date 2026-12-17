@@ -84,7 +84,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const joinCloseMin = 10
   const revealMin = 10
   const resultDeadlineHours = 6
-  const prizeHoldHours = settings?.prize_hold_hours ?? 24
+  const prizeHoldHours = 0
   const adminOnlyVerify = isUserCreator && Boolean(settings?.user_tournaments_admin_verify_no_checker)
 
   const defaultRules = useMemo(() => buildDefaultRules(settings, isUserCreator), [settings, isUserCreator])
