@@ -81,8 +81,8 @@ export function AdminCleanup() {
       if (userId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
         throw new Error('User ID must be a valid UUID (copy it from Users & roles).')
       }
-      if (!olderThanDays && !userId && !txnIncludeLocked) {
-        throw new Error('Choose an age limit or a specific user. Cleaning every transaction is not allowed.')
+      if (!txnNoAgeLimit && olderThanDays == null && !userId) {
+        throw new Error('Choose an age limit or a specific user, or enable “No age limit”.')
       }
       const res = await adminCleanupTransactions({
         olderThanDays,

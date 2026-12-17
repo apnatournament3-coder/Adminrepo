@@ -87,6 +87,7 @@ interface FormState {
   force_update: boolean
   auto_notify: boolean
   logo_tap_admin: boolean
+  enable_admin_cleanup: boolean
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -141,6 +142,7 @@ const blank: FormState = {
   force_update: false,
   auto_notify: true,
   logo_tap_admin: true,
+  enable_admin_cleanup: false,
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -210,6 +212,7 @@ export function AdminSettings() {
       force_update: settings.force_update ?? false,
       auto_notify: settings.auto_notify ?? true,
       logo_tap_admin: settings.logo_tap_admin ?? true,
+      enable_admin_cleanup: settings.enable_admin_cleanup ?? false,
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -290,6 +293,7 @@ export function AdminSettings() {
         force_update: form.force_update,
         auto_notify: form.auto_notify,
         logo_tap_admin: form.logo_tap_admin,
+        enable_admin_cleanup: form.enable_admin_cleanup,
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -710,6 +714,13 @@ export function AdminSettings() {
                   <small>When off, admin unlock cannot be opened from the logo tap.</small>
                 </div>
                 <Switch checked={form.logo_tap_admin} onChange={(v) => update('logo_tap_admin', v)} label="Logo tap admin access" />
+              </div>
+              <div className="gateway-row">
+                <div>
+                  <b>Enable admin data cleanup</b>
+                  <small>When ON, admin can delete old test tournaments/transactions from Data Cleanup page. Keep OFF in normal use.</small>
+                </div>
+                <Switch checked={form.enable_admin_cleanup} onChange={(v) => update('enable_admin_cleanup', v)} label="Enable admin data cleanup" />
               </div>
               <Button type="button" size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnounceOpen(true)}>Send push announcement</Button>
             </div>

@@ -182,13 +182,13 @@ export function TournamentDetail() {
   )
 
   const creds = useAsync<RoomCredentials | null>(async () => {
-    if (!id || !joined) return null
+    if (!id || (!joined && !isOwner && !adminOn)) return null
     try {
       return await getRoomCredentials(id)
     } catch {
       return null
     }
-  }, [id, joined, revealTick])
+  }, [id, joined, isOwner, adminOn, revealTick])
 
   const joinPassword = useAsync<string | null>(async () => {
     if (!id || !tournament || (!isOwner && !adminOn)) return null
@@ -294,7 +294,9 @@ export function TournamentDetail() {
   })()
   const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart > -(roomGraceMin * 60)
   const checkInOpen = !tournament.started_at && secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60) && ['upcoming', 'full'].includes(tournament.status)
-  const canStartNow = secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60)
+  const hasRoomDetails = Boolean(creds.data?.room_id && creds.data?.room_pass)
+  const startWindowOpen = secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60)
+  const canStartNow = startWindowOpen && hasRoomDetails
   // Private tournaments and admin-only user-created tournaments are verified by admin.
   // Checkers must not see or use reporting controls for those tournaments.
   const checkerCanReport = checkerOn && (adminOn || (!adminOnlyVerify && (['awaiting_verification', 'disputed'].includes(tournament.status) || tournament.checker_id === profile?.id)))
@@ -925,12 +927,20 @@ export function TournamentDetail() {
               </Button>
               {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details are locked {roomGraceMin} minute{roomGraceMin === 1 ? '' : 's'} after start time.</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
-                <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
-                  setMatchBusy('start')
-                  try { await organiserStartMatch(tournament.id); success('Match started.'); await reload() } catch (err) { toast(errorMessage(err), 'error') } finally { setMatchBusy(null) }
-                }}>
-                  <PlayCircle size={15} /> Start match
-                </Button>
+                <>
+                  <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
+                    setMatchBusy('start')
+                    try { await organiserStartMatch(tournament.id); success('Match started.'); await reload() } catch (err) { toast(errorMessage(err), 'error') } finally { setMatchBusy(null) }
+                  }}>
+                    <PlayCircle size={15} /> Start match
+                  </Button>
+                  {!hasRoomDetails && (
+                    <small className="muted-note">Add room ID and password first. Match cannot start without full room details.</small>
+                  )}
+                  {hasRoomDetails && !startWindowOpen && (
+                    <small className="muted-note">Start button will be available in the match start window.</small>
+                  )}
+                </>
               )}
               {tournament.status === 'live' && !tournament.ended_at && (
                 <Button size="sm" variant="outline" block loading={matchBusy==='end'} onClick={async () => {

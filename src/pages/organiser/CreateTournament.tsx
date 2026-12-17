@@ -204,7 +204,8 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
     if (feeNum < 0) return fail('Entry fee cannot be negative.')
     if (!startDate || tooSoon) return fail(`Start time must be at least ${minLeadMin} minutes from now.`)
     if (tooFar) return fail('Start time must be within 30 days.')
-    if (profile?.can_set_tournament_password && joinPassword.trim() && (joinPassword.trim().length < 3 || joinPassword.trim().length > 40)) {
+    const canSetPassword = Boolean(profile?.can_set_tournament_password || (isPrivate && allowPrivate))
+    if (canSetPassword && joinPassword.trim() && (joinPassword.trim().length < 3 || joinPassword.trim().length > 40)) {
       return fail('Join password must be 3–40 characters.')
     }
     if (canUseCustom) {
@@ -238,7 +239,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
         bannerUrl: game.banner_url ?? null,
         rules,
         customRules: custom.trim() || null,
-        joinPassword: profile?.can_set_tournament_password && joinPassword.trim() ? joinPassword.trim() : undefined,
+        joinPassword: (profile?.can_set_tournament_password || (isPrivate && allowPrivate)) && joinPassword.trim() ? joinPassword.trim() : undefined,
         isPrivate: allowPrivate && isPrivate,
         ...splits,
       })
@@ -351,11 +352,6 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
               </Field>
               {startDate && <div className="muted-note">Selected: {formatDateTime(startDate.toISOString())}</div>}
               {tooSoon && <span className="field-warn"><AlertTriangle size={13} /> Pick a start time at least {minLeadMin} minutes from now.</span>}
-              {profile?.can_set_tournament_password && (
-                <Field label="Tournament join password (optional)" hint="3–40 characters. Share it only with invited players so they can join.">
-                  <Input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="e.g. 1234" maxLength={40} />
-                </Field>
-              )}
               {allowPrivate && (
                 <div className="gateway-row">
                   <div>
@@ -364,6 +360,11 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
                   </div>
                   <Switch checked={isPrivate} onChange={setIsPrivate} label="Private tournament" />
                 </div>
+              )}
+              {(profile?.can_set_tournament_password || (isPrivate && allowPrivate)) && (
+                <Field label="Tournament join password (optional)" hint="3–40 characters. Players must enter this password to join. Share only with invited players.">
+                  <Input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="e.g. 1234" maxLength={40} />
+                </Field>
               )}
             </div>
           </section>
