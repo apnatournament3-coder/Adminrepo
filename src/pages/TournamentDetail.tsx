@@ -642,7 +642,7 @@ export function TournamentDetail() {
               </div>
               {(tournament.status === 'awaiting_verification' || tournament.status === 'disputed') && (checkerOn || adminOn) && !isOwner && (
                 <Link to={adminOn ? `/admin/tournaments?focus=${tournament.id}` : `/checker/review/${tournament.id}`} className="btn btn-primary btn-sm">
-                  <ShieldCheck size={16} /> Review & verify
+                  <ShieldCheck size={16} /> {adminOn ? 'Go to Admin Tournaments to verify' : 'Review & verify'}
                 </Link>
               )}
             </section>
