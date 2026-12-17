@@ -321,6 +321,7 @@ export function TournamentDetail() {
 
   const saveCredentials = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!canEditCreds) return toast('Room details can be edited only until 10 minutes before start.', 'error')
     if (!roomId.trim() || !roomPass.trim()) return toast('Enter room ID and password.', 'error')
     setCredBusy(true)
     try {
@@ -917,10 +918,10 @@ export function TournamentDetail() {
                   Room ID/password must be added before 10 minutes of start time. Time left: <b>{Math.floor(detailsDeadlineSeconds / 60)}:{String(detailsDeadlineSeconds % 60).padStart(2,'0')}</b>. If not added, match will be auto-cancelled and refunded.
                 </Alert>
               )}
-              <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>
+              <Button size="sm" variant="outline" block onClick={() => setCredForm(true)}>
                 <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}
               </Button>
-              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details must be added at least 10 minutes before start. After that they are locked.</small>}
+              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Editing locked (10 minutes before start). You can still view details.</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <>
                   <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
