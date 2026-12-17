@@ -612,36 +612,7 @@ export function AdminSettings() {
                 </div>
                 <Switch checked={form.logo_tap_admin} onChange={(v) => update('logo_tap_admin', v)} label="Logo tap admin access" />
               </div>
-              <div className="gateway-row">
-                <div>
-                  <b>Enable admin data cleanup</b>
-                  <small>When ON, admin can delete old test tournaments/transactions from Data Cleanup page. Keep OFF in normal use.</small>
-                </div>
-                <Switch checked={form.enable_admin_cleanup} onChange={(v) => update('enable_admin_cleanup', v)} label="Enable admin data cleanup" />
-              </div>
               <Button type="button" size="sm" variant="outline" icon={Megaphone} onClick={() => setAnnounceOpen(true)}>Send push announcement</Button>
-            </div>
-          </section>
-
-          <section className="card">
-            <div className="card-head"><h2><Download size={17} /> App updates</h2><Badge tone="info">In-app updater</Badge></div>
-            <p className="small-copy">
-              Players below the latest version can use "Check for updates" in Settings. Players below the minimum version
-              must update before continuing.
-            </p>
-            <div className="form">
-              <div className="form-two">
-                <Field label="Latest app version" hint="e.g. 1.0.7">
-                  <Input value={form.app_version} onChange={(e) => update('app_version', e.target.value)} placeholder="1.0.7" />
-                </Field>
-                <Field label="Minimum required version" hint="Below this the update gate blocks the app">
-                  <Input value={form.min_app_version} onChange={(e) => update('min_app_version', e.target.value)} placeholder="1.0.7" />
-                </Field>
-              </div>
-              <Field label="Update download URL" hint="Direct APK / release link opened by the update button">
-                <Input value={form.update_url} onChange={(e) => update('update_url', e.target.value)} placeholder="https://github.com/.../apka-tournament.apk" />
-              </Field>
-              <Alert tone="info">When a new version is available (latest version above user's app version), users will see a forced update popup automatically.</Alert>
             </div>
           </section>
 
