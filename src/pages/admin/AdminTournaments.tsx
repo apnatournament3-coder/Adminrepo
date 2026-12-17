@@ -24,6 +24,7 @@ import {
   cancelTournament,
   getParticipants,
   getPayouts,
+  getTournamentJoinPassword,
   getTournaments,
   mediaUrl,
   verifyTournament,
@@ -67,11 +68,12 @@ export function AdminTournaments() {
   const { data, loading, error, reload } = useAsync(() => getTournaments({ limit: 300 }), [])
   const detail = useAsync(async () => {
     if (!selected) return null
-    const [participants, payouts] = await Promise.all([
+    const [participants, payouts, joinPassword] = await Promise.all([
       getParticipants(selected.id).catch(() => []),
       getPayouts(selected.id).catch(() => []),
+      getTournamentJoinPassword(selected.id).catch(() => null),
     ])
-    return { participants, payouts }
+    return { participants, payouts, joinPassword }
   }, [selected?.id])
 
   useEffect(() => {
@@ -280,6 +282,7 @@ export function AdminTournaments() {
               <div><span>Collected pool</span><b>{formatINR(pool)}</b></div>
               <div><span>Winner prize</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
               <div><span>Winner</span><b>{selected.winner ? `@${selected.winner.username}` : 'Not declared'}</b></div>
+              {detail.data?.joinPassword && <div><span>Join password</span><b>{detail.data.joinPassword}</b></div>}
               <div>
                 <span>Verification</span>
                 <b>{selected.is_private ? 'Private · admin only' : 'Public · checker/admin'}</b>
