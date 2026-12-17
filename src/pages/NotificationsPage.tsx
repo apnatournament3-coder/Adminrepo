@@ -106,8 +106,7 @@ export function NotificationsPage() {
       await markNotificationRead(n.id)
       if (n.link) navigate(n.link)
     } catch (err) {
-      setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x)))
-      setUnread((prev) => prev + 1)
+      // Keep UI read to avoid the "unseen again" flicker; count will resync from server.
       toast(errorMessage(err), 'error')
     }
   }
@@ -154,32 +153,28 @@ export function NotificationsPage() {
             const Icon = iconFor(n.kind)
             const body = (
               <>
-                <span className={`notif-icon kind-${n.kind}`}>
+                <span className={`notif-icon kind-${n.kind || 'info'}`}>
                   <Icon size={18} />
                 </span>
                 <div className="notif-main">
                   <div className="notif-title">
-                    <b>{n.title}</b>
+                    <b>{n.title || 'Notification'}</b>
                     {!n.read && <i className="unread-dot" />}
                   </div>
-                  <p>{n.body}</p>
-                  <small>{timeAgo(n.created_at)}</small>
+                  <p>{n.body || ''}</p>
+                  <small>{n.created_at ? timeAgo(n.created_at) : ''}</small>
                 </div>
-                {n.link && <ArrowRight size={16} className="notif-arrow" />}
+                {n.link ? <ArrowRight size={16} className="notif-arrow" /> : null}
               </>
             )
             return n.link ? (
-              <Link
+              <button
                 key={n.id}
-                to={n.link}
                 className={`notif-row ${!n.read ? 'unread' : ''}`}
-                onClick={(e) => {
-                  e.preventDefault()
-                  void openNotification(n)
-                }}
+                onClick={() => void openNotification(n)}
               >
                 {body}
-              </Link>
+              </button>
             ) : (
               <button key={n.id} className={`notif-row ${!n.read ? 'unread' : ''}`} onClick={() => void openNotification(n)}>
                 {body}

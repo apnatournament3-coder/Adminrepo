@@ -239,6 +239,7 @@ export function Dashboard() {
           <small>Complain or appeal</small>
         </Link>
       </section>
+      {settings?.allow_private_tournaments !== false && (
       <section className="card" style={{ padding: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <Hash size={18} />
@@ -259,6 +260,7 @@ export function Dashboard() {
           </Button>
         </div>
       </section>
+      )}
 
       {live.length > 0 && (
         <section>
