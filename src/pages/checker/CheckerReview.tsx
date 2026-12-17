@@ -98,7 +98,7 @@ export function CheckerReview() {
     setApproving(true)
     try {
       await verifyTournament(t.id, true, '')
-      success('Result approved. Payouts were settled automatically.')
+      success('Result approved. Payouts settled. Your checker share credited to wallet.')
       navigate('/checker')
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -203,7 +203,7 @@ export function CheckerReview() {
             <div className="review-stats">
               <div><small>Collected pool</small><b>{formatINR(pool)}</b></div>
               <div><small>Winner prize</small><b className="green">{formatINR(Math.round((pool * wShare) / 100))}</b></div>
-              <div><small>Your share</small><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
+              <div><small>You receive</small><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
               <div><small>Start time</small><b className="smaller">{formatDateTime(t.start_time)}</b></div>
             </div>
           </section>
@@ -312,7 +312,7 @@ export function CheckerReview() {
             <div className="preview-payouts">
               <div><span>Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b><small>locked 24h</small></div>
               <div><span>Organiser</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
-              <div><span>You (checker)</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
+              <div><span>You (checker)</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b><small>credited now</small></div>
               <div><span>Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
             </div>
             <div className="breakdown-note">Calculated from the actual {t.joined_count} joined slots, not the maximum.</div>
