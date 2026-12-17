@@ -38,6 +38,7 @@ import {
   adminSetUserTournamentCreate,
   adminUserDetail,
   adminUserSessions,
+  adminDeleteWalletTxn,
 } from '../../lib/api'
 import type { AdminUserRow } from '../../lib/api'
 import { useAsync } from '../../hooks/useAsync'
@@ -593,7 +594,19 @@ export function AdminUsers() {
               <h4><Wallet size={15} /> Recent wallet movements</h4>
               {detail.data?.transactions.length ? (
                 <div className="txn-list compact">
-                  {detail.data.transactions.slice(0, 12).map((tx) => <TxnRow key={tx.id} txn={tx} />)}
+                  {detail.data.transactions.slice(0, 12).map((tx) => (
+                    <div key={tx.id}>
+                      <TxnRow txn={tx} />
+                      {['admin_adjust','bonus','penalty','manual_credit','manual_debit'].includes(String((tx as any).kind)) && (
+                        <div style={{ display:'flex', justifyContent:'flex-end', marginTop: 4 }}>
+                          <Button size="sm" variant="danger" onClick={async () => {
+                            if (!confirm('Delete this admin/manual wallet entry and reverse its balance effect?')) return
+                            try { await adminDeleteWalletTxn(Number((tx as any).id)); success('Wallet entry deleted.'); await detail.reload() } catch (err) { toast(errorMessage(err), 'error') }
+                          }}>Delete entry</Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <p className="small-copy">No wallet movements yet.</p>

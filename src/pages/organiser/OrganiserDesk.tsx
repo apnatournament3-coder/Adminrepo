@@ -109,7 +109,7 @@ export function OrganiserDesk() {
               <Empty
                 icon={Trophy}
                 title="No tournaments yet"
-                text="Create your first tournament. Choose a game, slots, entry fee and start time as per admin rules."
+                text="Create your first tournament. Choose a game, slots, entry fee and start time (at least 15 minutes ahead)."
                 action={<Link to="/organiser/create" className="btn btn-primary">Create tournament</Link>}
               />
             )}

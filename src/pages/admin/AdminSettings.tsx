@@ -454,7 +454,7 @@ export function AdminSettings() {
             </div>
             <p className="small-copy">
               These settings apply only to tournaments created by approved organisers (<code>can_organise</code> accounts).
-              User-created tournaments have separate splits, commission and timings below.
+              User-created tournaments have separate split/commission settings below.
             </p>
 
             <div className="card-head" style={{ marginTop: 14 }}>
@@ -490,48 +490,6 @@ export function AdminSettings() {
               </b>
             </div>
             <div className="breakdown-note"><Coins size={13} /> A partially filled tournament uses the same percentages on the actual collected pool.</div>
-
-            <div className="card-head" style={{ marginTop: 20 }}>
-              <h2><Clock size={17} /> Organiser-created timings</h2>
-              <Badge tone="info">Organiser only</Badge>
-            </div>
-            <p className="small-copy">
-              Timing rules shown to organisers and enforced on organiser-created matches. These are independent from user-created timings.
-            </p>
-            <div className="form">
-              <div className="form-two">
-                <Field label="Minimum start lead (minutes)" hint="How far in advance an organiser must schedule the start time.">
-                  <Input type="number" min={1} value={form.org_min_start_lead_minutes} onChange={(e) => update('org_min_start_lead_minutes', e.target.value)} />
-                </Field>
-                <Field label="Joining closes before start (minutes)" hint="Players cannot join once this many minutes remain before start.">
-                  <Input type="number" min={0} value={form.org_join_close_minutes} onChange={(e) => update('org_join_close_minutes', e.target.value)} />
-                </Field>
-              </div>
-              <div className="form-two">
-                <Field label="Room details reveal (minutes before start)" hint="Joined players see room ID and password this many minutes before start.">
-                  <Input type="number" min={0} value={form.org_room_reveal_minutes} onChange={(e) => update('org_room_reveal_minutes', e.target.value)} />
-                </Field>
-                <Field label="Room details grace after start (minutes)" hint="Organiser can add or update room details until this many minutes after start.">
-                  <Input type="number" min={0} value={form.org_room_add_grace_minutes} onChange={(e) => update('org_room_add_grace_minutes', e.target.value)} />
-                </Field>
-              </div>
-              <div className="form-two">
-                <Field label="Start button opens before start (minutes)" hint="Organiser can press Start from this many minutes before the scheduled time.">
-                  <Input type="number" min={0} value={form.org_start_open_minutes} onChange={(e) => update('org_start_open_minutes', e.target.value)} />
-                </Field>
-                <Field label="Start grace after start (minutes)" hint="If Start is not pressed within this window after start time, the match auto-cancels and refunds.">
-                  <Input type="number" min={0} value={form.org_start_grace_minutes} onChange={(e) => update('org_start_grace_minutes', e.target.value)} />
-                </Field>
-              </div>
-              <div className="form-two">
-                <Field label="Result deadline (hours from match start)" hint="Organiser must end the match and submit winner proof within this time.">
-                  <Input type="number" min={1} value={form.org_result_deadline_hours} onChange={(e) => update('org_result_deadline_hours', e.target.value)} />
-                </Field>
-                <Field label="Extra verification time (hours)" hint="Extra time allowed for approval after proof submission, capped by the result deadline.">
-                  <Input type="number" min={0} value={form.org_verify_extra_hours} onChange={(e) => update('org_verify_extra_hours', e.target.value)} />
-                </Field>
-              </div>
-            </div>
           </section>
 
           {/* ============ USER-CREATED TOURNAMENTS ============ */}
@@ -542,7 +500,7 @@ export function AdminSettings() {
             </div>
             <p className="small-copy">
               These settings apply only to tournaments created by non-organiser users. They use their own payout model
-              (winner + creator share) and their own timings, completely separate from organiser tournaments.
+              (winner + creator share) separate from organiser tournaments.
             </p>
             <div className="form">
               <div className="gateway-row">
@@ -604,47 +562,6 @@ export function AdminSettings() {
               </div>
             </div>
 
-            <div className="card-head" style={{ marginTop: 20 }}>
-              <h2><Clock size={17} /> User-created timings</h2>
-              <Badge tone="info">User-created only</Badge>
-            </div>
-            <p className="small-copy">
-              Timing rules shown to user creators and enforced on user-created matches. These do not affect organiser-created tournaments.
-            </p>
-            <div className="form">
-              <div className="form-two">
-                <Field label="Minimum start lead (minutes)" hint="How far in advance a user creator must schedule the start time.">
-                  <Input type="number" min={1} value={form.user_min_start_lead_minutes} onChange={(e) => update('user_min_start_lead_minutes', e.target.value)} />
-                </Field>
-                <Field label="Joining closes before start (minutes)" hint="Players cannot join once this many minutes remain before start.">
-                  <Input type="number" min={0} value={form.user_join_close_minutes} onChange={(e) => update('user_join_close_minutes', e.target.value)} />
-                </Field>
-              </div>
-              <div className="form-two">
-                <Field label="Room details reveal (minutes before start)" hint="Joined players see room ID and password this many minutes before start.">
-                  <Input type="number" min={0} value={form.user_room_reveal_minutes} onChange={(e) => update('user_room_reveal_minutes', e.target.value)} />
-                </Field>
-                <Field label="Room details grace after start (minutes)" hint="Creator can add or update room details until this many minutes after start.">
-                  <Input type="number" min={0} value={form.user_room_add_grace_minutes} onChange={(e) => update('user_room_add_grace_minutes', e.target.value)} />
-                </Field>
-              </div>
-              <div className="form-two">
-                <Field label="Start button opens before start (minutes)" hint="Creator can press Start from this many minutes before the scheduled time.">
-                  <Input type="number" min={0} value={form.user_start_open_minutes} onChange={(e) => update('user_start_open_minutes', e.target.value)} />
-                </Field>
-                <Field label="Start grace after start (minutes)" hint="If Start is not pressed within this window after start time, the match auto-cancels and refunds.">
-                  <Input type="number" min={0} value={form.user_start_grace_minutes} onChange={(e) => update('user_start_grace_minutes', e.target.value)} />
-                </Field>
-              </div>
-              <div className="form-two">
-                <Field label="Result deadline (hours from match start)" hint="Creator must end the match and submit winner proof within this time.">
-                  <Input type="number" min={1} value={form.user_result_deadline_hours} onChange={(e) => update('user_result_deadline_hours', e.target.value)} />
-                </Field>
-                <Field label="Extra verification time (hours)" hint="Extra time allowed for admin approval after proof submission, capped by the result deadline.">
-                  <Input type="number" min={0} value={form.user_verify_extra_hours} onChange={(e) => update('user_verify_extra_hours', e.target.value)} />
-                </Field>
-              </div>
-            </div>
           </section>
 
           {/* ============ SHARED TIMING POLICIES ============ */}

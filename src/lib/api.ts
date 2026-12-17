@@ -863,6 +863,10 @@ export interface CleanupTransactionsResult {
   released_locked: number
 }
 
+export async function adminDeleteWalletTxn(txnId: number): Promise<void> {
+  await rpc('admin_delete_wallet_txn', { p_txn_id: txnId })
+}
+
 export async function adminCleanupTransactions(input: CleanupTransactionsInput): Promise<CleanupTransactionsResult> {
   const data = await rpc<Row>('admin_cleanup_transactions', {
     p_older_than_days: input.olderThanDays ?? null,

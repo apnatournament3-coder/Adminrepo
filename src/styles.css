@@ -870,8 +870,8 @@ a.list-row:hover { background: rgba(255, 255, 255, 0.025); }
 .txn-amount small { font-size: 9.5px; color: var(--muted); }
 .mini-empty { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 24px; color: var(--muted); font-size: 12px; }
 
-.notif-list { display: flex; flex-direction: column; border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
-.notif-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-bottom: 1px solid var(--line); transition: background 0.14s; }
+.notif-list { display: flex; flex-direction: column; border-radius: var(--radius); border: 1px solid var(--line); overflow: hidden; background: var(--surface); color: var(--text); }
+.notif-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-bottom: 1px solid var(--line); transition: background 0.14s; color: var(--text); }
 .notif-row:last-child { border-bottom: 0; }
 .notif-row.unread { background: rgba(201, 244, 90, 0.035); }
 .notif-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; background: rgba(255, 255, 255, 0.05); color: var(--text-2); }

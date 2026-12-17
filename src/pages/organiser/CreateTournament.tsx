@@ -25,35 +25,10 @@ function plural(n: number, word: string) {
 }
 
 function buildDefaultRules(settings: AppSettings | null, isUserCreator: boolean) {
-  const user = isUserCreator
-  const lead = user
-    ? (settings?.user_min_start_lead_minutes ?? 10)
-    : (settings?.org_min_start_lead_minutes ?? 10)
-  const joinClose = user
-    ? (settings?.user_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
-    : (settings?.org_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
-  const reveal = user
-    ? (settings?.user_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
-    : (settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
-  const roomGrace = user
-    ? (settings?.user_room_add_grace_minutes ?? settings?.room_add_grace_minutes_after_start ?? 15)
-    : (settings?.org_room_add_grace_minutes ?? settings?.room_add_grace_minutes_after_start ?? 15)
-  const startOpen = user
-    ? (settings?.user_start_open_minutes ?? 10)
-    : (settings?.org_start_open_minutes ?? 10)
-  const startGrace = user
-    ? (settings?.user_start_grace_minutes ?? 5)
-    : (settings?.org_start_grace_minutes ?? 5)
-  const deadline = user
-    ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
-    : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
-  const verifyExtra = user
-    ? (settings?.user_verify_extra_hours ?? 1)
-    : (settings?.org_verify_extra_hours ?? 1)
   const hold = settings?.prize_hold_hours ?? 24
   const reportWindow = settings?.report_window_hours ?? 10
-  const adminOnlyVerify = user && Boolean(settings?.user_tournaments_admin_verify_no_checker)
-  const creator = user ? 'creator' : 'organiser'
+  const adminOnlyVerify = isUserCreator && Boolean(settings?.user_tournaments_admin_verify_no_checker)
+  const creator = isUserCreator ? 'creator' : 'organiser'
   const verifier = adminOnlyVerify
     ? 'An admin verifies the submitted result (admin-only verification applies; no scam checker is assigned).'
     : 'An independent scam checker verifies the submitted result.'
@@ -62,11 +37,11 @@ function buildDefaultRules(settings: AppSettings | null, isUserCreator: boolean)
     : 'Winner prizes are credited immediately to the winner’s available wallet balance.'
 
   return `1. Join the room with the exact in-game name and UID you registered.
-2. Joining closes ${plural(joinClose, 'minute')} before the start time. Start time must be at least ${plural(lead, 'minute')} from publishing.
-3. Room ID and password are shared in the app ${plural(reveal, 'minute')} before the start time. Do not share them with anyone. The ${creator} can add or update room details until ${plural(roomGrace, 'minute')} after the start time.
-4. The match must start on time. The ${creator} can press Start from ${plural(startOpen, 'minute')} before the start time until ${plural(startGrace, 'minute')} after it.
-5. The ${creator} must end the match and submit the winner screenshot and full-match recording within ${plural(deadline, 'hour')} of the match start. ${verifier}
-6. The result must be approved within ${plural(verifyExtra, 'hour')} of submission and before the result deadline. If proof is missing or not approved in time, the match may be cancelled and every entry fee refunded automatically.
+2. Joining closes 10 minutes before the start time. Start time must be at least 15 minutes from publishing.
+3. The ${creator} can add room ID and password anytime, but it must be added at least 10 minutes before start (example: for 10:00 start, add by 9:50). If room details are not added by then, the tournament is cancelled and entry fees are refunded.
+4. Room ID and password become visible to joined players 10 minutes before start. Do not share them with anyone.
+5. The match must be started on time. If the match is not started by start time, a 5-minute extra window is given (example: 10:00 to 10:05). If still not started by then, the match is cancelled, entry fees are refunded, and strike/points penalty is applied to the ${creator}.
+6. The ${creator} must end the match and submit the winner screenshot and full-match recording within 6 hours of the match start. ${verifier}
 7. ${holdRule}
 8. Unfair play can be reported until ${plural(reportWindow, 'hour')} after the match ends. Teaming, hacking, modified clients, emulators (where prohibited) and abusive behaviour lead to disqualification without refund.
 9. Admin decisions on cheating and disputes are final.`
@@ -104,18 +79,11 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const canCreateHere = Boolean(profile?.can_organise || profile?.can_create_user_tournaments || settings?.enable_user_tournament_create)
   const allowPrivate = settings?.allow_private_tournaments === true
   const allowCustomSplits = Boolean(profile?.can_set_custom_splits && (!isUserCreator || settings?.allow_custom_splits_user_tournaments))
-  const minLeadMin = isUserCreator
-    ? (settings?.user_min_start_lead_minutes ?? 10)
-    : (settings?.org_min_start_lead_minutes ?? 10)
-  const joinCloseMin = isUserCreator
-    ? (settings?.user_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
-    : (settings?.org_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
-  const revealMin = isUserCreator
-    ? (settings?.user_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
-    : (settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
-  const resultDeadlineHours = isUserCreator
-    ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
-    : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+  // Fixed timing rules (admin panel timing removed)
+  const minLeadMin = 15
+  const joinCloseMin = 10
+  const revealMin = 10
+  const resultDeadlineHours = 6
   const prizeHoldHours = settings?.prize_hold_hours ?? 24
   const adminOnlyVerify = isUserCreator && Boolean(settings?.user_tournaments_admin_verify_no_checker)
 
