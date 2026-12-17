@@ -415,16 +415,25 @@ export async function markNotificationRead(id: number): Promise<void> {
 }
 
 export function subscribeToNotifications(userId: string, onInsert: (n: Notification) => void) {
-  const channel = supabase
-    .channel(`notify-${userId}`)
-    .on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-      (payload) => onInsert(payload.new as Notification),
-    )
-    .subscribe()
-  return () => {
-    supabase.removeChannel(channel)
+  try {
+    const channel = supabase
+      .channel(`notify-${userId}-${Math.random().toString(36).slice(2)}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+        (payload) => onInsert(payload.new as Notification),
+      )
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR') {
+          console.warn('Notification realtime subscription error')
+        }
+      })
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  } catch (err) {
+    console.warn('Notification realtime unavailable', err)
+    return () => {}
   }
 }
 
