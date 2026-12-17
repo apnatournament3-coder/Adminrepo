@@ -1,40 +1,21 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Gamepad2, Hash, Search, SlidersHorizontal, Trophy, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Gamepad2, Search, SlidersHorizontal, Trophy, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { getGames, getMyEntries, getTournamentByJoinCode, getTournaments } from '../lib/api'
+import { getGames, getMyEntries, getTournaments } from '../lib/api'
 import { useAsync } from '../hooks/useAsync'
 import { Alert, Empty, Input, PageHead, Spinner, Tabs } from '../components/ui'
 import { TournamentCard } from '../components/TournamentCard'
-import { cn, gameTone, errorMessage } from '../lib/utils'
-import { useToast } from '../context/ToastContext'
+import { cn, gameTone } from '../lib/utils'
 
 type Tab = 'all' | 'open' | 'joined' | 'live' | 'finished'
 
 export function Tournaments() {
   const { profile, settings } = useAuth()
-  const navigate = useNavigate()
-  const { error: toastError } = useToast()
   const [params] = useSearchParams()
   const [gameSlug, setGameSlug] = useState(params.get('game') ?? 'all')
   const [tab, setTab] = useState<Tab>('open')
   const [search, setSearch] = useState('')
-  const [codeInput, setCodeInput] = useState('')
-  const [codeBusy, setCodeBusy] = useState(false)
-
-  const joinByCode = async () => {
-    const code = codeInput.trim()
-    if (!code) return
-    setCodeBusy(true)
-    try {
-      const res = await getTournamentByJoinCode(code)
-      navigate(`/app/tournaments/${res.id}`)
-    } catch (err) {
-      toastError(errorMessage(err))
-    } finally {
-      setCodeBusy(false)
-    }
-  }
 
   const { data, loading, error } = useAsync(async () => {
     const [tournaments, games, entries] = await Promise.all([
@@ -109,21 +90,6 @@ export function Tournaments() {
               <X size={15} />
             </button>
           )}
-        </div>
-        <div className="join-code-wrap" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="search-wrap" style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <Hash size={17} />
-            <Input
-              value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-              placeholder="Private code"
-              aria-label="Enter tournament code"
-              maxLength={12}
-            />
-          </div>
-          <button className="btn btn-outline btn-sm" onClick={joinByCode} disabled={codeBusy || !codeInput.trim()}>
-            {codeBusy ? '...' : 'Join by code'}
-          </button>
         </div>
         <div className="game-filter">
           <SlidersHorizontal size={15} />

@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   Gamepad2,
+  Hash,
   History,
   LifeBuoy,
   Plus,
@@ -16,17 +17,35 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { getGames, getMyEntries, getMyTransactions, getTournaments } from '../lib/api'
+import { getGames, getMyEntries, getMyTransactions, getTournamentByJoinCode, getTournaments } from '../lib/api'
 import { useAsync } from '../hooks/useAsync'
-import { Alert, Badge, Button, Countdown, Empty, Modal, PageHead, Progress, Spinner, StatCard } from '../components/ui'
+import { Alert, Badge, Button, Countdown, Empty, Input, Modal, PageHead, Progress, Spinner, StatCard } from '../components/ui'
 import { TournamentCard } from '../components/TournamentCard'
-import { cn, formatDateTime, formatINR, gameTone } from '../lib/utils'
+import { cn, errorMessage, formatDateTime, formatINR, gameTone } from '../lib/utils'
+import { useToast } from '../context/ToastContext'
 import type { Game } from '../lib/types'
 
 export function Dashboard() {
   const { profile, wallet, settings } = useAuth()
   const navigate = useNavigate()
+  const { error: toastError } = useToast()
   const [showPromo, setShowPromo] = useState(false)
+  const [codeInput, setCodeInput] = useState('')
+  const [codeBusy, setCodeBusy] = useState(false)
+
+  const joinByCode = async () => {
+    const code = codeInput.trim()
+    if (!code) return
+    setCodeBusy(true)
+    try {
+      const res = await getTournamentByJoinCode(code)
+      navigate(`/app/tournaments/${res.id}`)
+    } catch (err) {
+      toastError(errorMessage(err))
+    } finally {
+      setCodeBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!settings?.enable_user_tournament_create) return
@@ -211,6 +230,26 @@ export function Dashboard() {
           <b>Support</b>
           <small>Complain or appeal</small>
         </Link>
+      </section>
+      <section className="card" style={{ padding: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <Hash size={18} />
+          <b>Join by code</b>
+        </div>
+        <p className="small-copy" style={{ marginBottom: 10 }}>Enter the private tournament code shared with you.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Input
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 8))}
+            placeholder="Enter code (e.g. 123456)"
+            inputMode="numeric"
+            maxLength={8}
+            style={{ flex: '1 1 180px', minWidth: 180 }}
+          />
+          <Button onClick={joinByCode} loading={codeBusy} disabled={!codeInput.trim()}>
+            Join
+          </Button>
+        </div>
       </section>
 
       {live.length > 0 && (
