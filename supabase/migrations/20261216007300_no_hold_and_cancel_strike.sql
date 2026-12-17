@@ -13,7 +13,7 @@ begin
     from public.tournaments t
     where t.status in ('upcoming','full')
       and t.started_at is null
-      and (t.room_id is null or t.room_pass is null)
+      and not exists (select 1 from public.tournament_credentials c where c.tournament_id=t.id and c.room_id is not null and c.room_pass is not null)
       and now() >= t.start_time - interval '10 minutes'
   loop
     perform public.cancel_tournament_internal(v_t.id, 'Auto-cancelled: room ID/password were not added 10 minutes before start time.', null, false);
@@ -32,10 +32,10 @@ begin
   end loop;
 
   for v_t in
-    select t.id, t.title, t.start_time, t.room_id, t.room_pass
+    select t.id, t.title, t.start_time, c.room_id, c.room_pass
     from public.tournaments t
+    join public.tournament_credentials c on c.tournament_id=t.id
     where t.status in ('upcoming','full','live')
-      and t.room_id is not null and t.room_pass is not null
       and now() >= t.start_time - interval '10 minutes'
       and t.start_time > now() - interval '1 hour'
   loop

@@ -210,7 +210,6 @@ begin
   insert into public.tournament_credentials (tournament_id, room_id, room_pass, updated_by, updated_at)
   values (p_tournament, trim(p_room_id), trim(p_room_pass), v_user, now())
   on conflict (tournament_id) do update set room_id = excluded.room_id, room_pass = excluded.room_pass, updated_by = excluded.updated_by, updated_at = now();
-  update public.tournaments set room_id = trim(p_room_id), room_pass = trim(p_room_pass), room_added_at = now() where id = p_tournament;
   v_reveal := v_t.start_time - interval '10 minutes';
   for v_player in select user_id from public.tournament_participants where tournament_id = p_tournament loop
     perform public.notify(v_player.user_id, 'Room details are ready',
@@ -235,6 +234,7 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare
   v_user uuid := auth.uid();
   v_t public.tournaments;
+  v_c record;
   v_is_participant boolean;
   v_reveal timestamptz;
 begin
@@ -245,11 +245,12 @@ begin
   if not (v_is_participant or v_t.organiser_id = v_user or public.is_admin()) then
     raise exception 'Only joined players can see room details.';
   end if;
+  select room_id, room_pass into v_c from public.tournament_credentials where tournament_id = p_tournament;
   v_reveal := v_t.start_time - interval '10 minutes';
   if now() < v_reveal and v_t.organiser_id <> v_user and not public.is_admin() then
     return jsonb_build_object('locked', true, 'reveal_at', v_reveal);
   end if;
-  return jsonb_build_object('locked', false, 'room_id', v_t.room_id, 'room_pass', v_t.room_pass, 'reveal_at', v_reveal);
+  return jsonb_build_object('locked', false, 'room_id', v_c.room_id, 'room_pass', v_c.room_pass, 'reveal_at', v_reveal);
 end;
 $$;
 
@@ -269,7 +270,9 @@ begin
   if v_t.started_at is not null then raise exception 'Match already started.'; end if;
   if now() < v_t.start_time - interval '10 minutes' then raise exception 'You can start the match only from 10 minutes before start time.'; end if;
   if now() > v_t.start_time + interval '5 minutes' then raise exception 'Start window has expired. This match will be cancelled/refunded.'; end if;
-  if v_t.room_id is null or v_t.room_pass is null then raise exception 'Add room ID and password before starting the match.'; end if;
+  if not exists (select 1 from public.tournament_credentials c where c.tournament_id=p_tournament and c.room_id is not null and c.room_pass is not null) then
+    raise exception 'Add room ID and password before starting the match.';
+  end if;
   if coalesce(v_t.joined_count,0) < 1 then raise exception 'No players joined yet.'; end if;
   update public.tournaments set status='live', started_at = coalesce(started_at, now()) where id = p_tournament;
   perform public.write_audit('match_started', 'tournament', p_tournament::text, '{}'::jsonb);
@@ -291,7 +294,7 @@ begin
     from public.tournaments t
     where t.status in ('upcoming','full')
       and t.started_at is null
-      and (t.room_id is null or t.room_pass is null)
+      and not exists (select 1 from public.tournament_credentials c where c.tournament_id=t.id and c.room_id is not null and c.room_pass is not null)
       and now() >= t.start_time - interval '10 minutes'
   loop
     perform public.cancel_tournament_internal(v_t.id, 'Auto-cancelled: room ID/password were not added 10 minutes before start time.', null, false);
