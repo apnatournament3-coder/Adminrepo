@@ -111,7 +111,7 @@ begin
   insert into public.tournaments
     (id, organiser_id, game_id, title, mode, team_type, total_slots, entry_fee, start_time,
      banner_url, rules, custom_rules, status, is_private, join_code, is_user_created,
-     split_winner, split_organiser, split_checker, split_admin)
+     split_winner_pct, split_organiser_pct, split_checker_pct, split_admin_pct)
   values
     (v_id, v_user, p_game, trim(p_title), p_mode, p_team_type, p_total_slots, p_entry_fee, p_start_time,
      nullif(p_banner,''), coalesce(p_rules,''), nullif(p_custom_rules,''), 'upcoming', coalesce(p_is_private, false), v_join_code, v_is_user,
