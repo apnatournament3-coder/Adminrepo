@@ -3,13 +3,21 @@ import { Lock, ShieldCheck, Store, Unlock, Wrench } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { toggleMyRole } from '../lib/api'
 import { useToast } from '../context/ToastContext'
-import { Button, Logo, Spinner } from './ui'
+import { Button, Logo } from './ui'
 import { errorMessage } from '../lib/utils'
 
 export function Splash() {
   return (
     <div className="splash">
-      <Spinner label="Loading..." />
+      <div className="splash-inner">
+        <img src="/logo.png" alt="Apka Tournament" className="splash-logo-img" />
+        <div className="splash-loader">
+          <span className="splash-dot" />
+          <span className="splash-dot" />
+          <span className="splash-dot" />
+        </div>
+        <p className="splash-loading-text">Loading</p>
+      </div>
     </div>
   )
 }
