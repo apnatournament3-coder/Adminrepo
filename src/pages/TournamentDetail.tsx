@@ -146,27 +146,14 @@ export function TournamentDetail() {
   const leadMin = isUserTournament
     ? (settings?.user_min_start_lead_minutes ?? 10)
     : (settings?.org_min_start_lead_minutes ?? 10)
-  const joinCloseMin = isUserTournament
-    ? (settings?.user_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
-    : (settings?.org_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
-  const revealMin = isUserTournament
-    ? (settings?.user_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
-    : (settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
-  const roomGraceMin = isUserTournament
-    ? (settings?.user_room_add_grace_minutes ?? settings?.room_add_grace_minutes_after_start ?? 15)
-    : (settings?.org_room_add_grace_minutes ?? settings?.room_add_grace_minutes_after_start ?? 15)
-  const startOpenMin = isUserTournament
-    ? (settings?.user_start_open_minutes ?? 10)
-    : (settings?.org_start_open_minutes ?? 10)
-  const startGraceMin = isUserTournament
-    ? (settings?.user_start_grace_minutes ?? 5)
-    : (settings?.org_start_grace_minutes ?? 5)
-  const resultDeadlineHours = isUserTournament
-    ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
-    : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
-  const verifyExtraHours = isUserTournament
-    ? (settings?.user_verify_extra_hours ?? 1)
-    : (settings?.org_verify_extra_hours ?? 1)
+  // Fixed timing rules
+  const joinCloseMin: number = 10
+  const revealMin: number = 10
+  const roomGraceMin: number = 0
+  const startOpenMin: number = 10
+  const startGraceMin: number = 5
+  const resultDeadlineHours: number = 6
+  const verifyExtraHours: number = 1
   const prizeHoldHours = settings?.prize_hold_hours ?? 24
   const reportWindowHours = settings?.report_window_hours ?? 10
   const adminOnlyVerify = Boolean(
@@ -292,9 +279,12 @@ export function TournamentDetail() {
     const extra = new Date(tournament.result_submitted_at).getTime() + verifyExtraHours * 3600_000
     return new Date(Math.max(base, extra)).toISOString()
   })()
-  const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart > -(roomGraceMin * 60)
+  // Fixed rule: room details must be added at least 10 minutes before start.
+  const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart > 10 * 60
+  const detailsDeadlineSeconds = secondsToStart - 10 * 60
   const checkInOpen = !tournament.started_at && secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60) && ['upcoming', 'full'].includes(tournament.status)
   const hasRoomDetails = Boolean(creds.data?.room_id && creds.data?.room_pass)
+  const showDetailsCountdown = isOwner && !hasRoomDetails && ['upcoming', 'full'].includes(tournament.status) && secondsToStart <= 15 * 60 && secondsToStart > 10 * 60
   const startWindowOpen = secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60)
   const canStartNow = startWindowOpen && hasRoomDetails
   // Private tournaments and admin-only user-created tournaments are verified by admin.
@@ -922,10 +912,15 @@ export function TournamentDetail() {
                   Boost to top (₹{settings?.tournament_promotion_fee ?? 10} / {settings?.tournament_promotion_minutes ?? 30} min)
                 </Button>
               )}
+              {showDetailsCountdown && (
+                <Alert tone="warn" title="Add room details now">
+                  Room ID/password must be added before 10 minutes of start time. Time left: <b>{Math.floor(detailsDeadlineSeconds / 60)}:{String(detailsDeadlineSeconds % 60).padStart(2,'0')}</b>. If not added, match will be auto-cancelled and refunded.
+                </Alert>
+              )}
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>
                 <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}
               </Button>
-              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details are locked {roomGraceMin} minute{roomGraceMin === 1 ? '' : 's'} after start time.</small>}
+              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details must be added at least 10 minutes before start. After that they are locked.</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <>
                   <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
