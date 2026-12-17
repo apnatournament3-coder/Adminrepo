@@ -1030,9 +1030,7 @@ export function TournamentDetail() {
           <Field label="Game UID" hint="Used by the organiser to invite/verify you">
             <Input value={uid} onChange={(e) => setUid(e.target.value)} placeholder="e.g. 1234567890" maxLength={32} />
           </Field>
-          <Field label="Tournament password (if required)" hint="Ask the organiser if they shared a password.">
-            <Input value={joinPass} onChange={(e) => setJoinPass(e.target.value)} placeholder="Enter password" maxLength={20} />
-          </Field>
+
           <Alert tone="info">
             Your slot number is assigned randomly. The entry fee is deducted immediately and refunded automatically if the match is cancelled.
           </Alert>
