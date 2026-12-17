@@ -63,7 +63,7 @@ export function CheckerDesk() {
         <StatCard label="Awaiting approval" value={stats.awaiting.length} icon={Timer} tone="gold" sub="Approve within the 6-hour rule" />
         <StatCard label="Rejected / disputed" value={stats.disputed.length} icon={FileWarning} tone="red" sub="Needs admin resolution" />
         <StatCard label="Proof pool pending" value={formatINR(stats.pool)} icon={ShieldCheck} tone="brand" sub="Fees tied to pending matches" />
-        <StatCard label="Checked by you" value={stats.checks.length} icon={CheckCircle2} tone="green" sub="Lifetime approvals" />
+        <StatCard label="Checked by you (24h)" value={stats.checks.length} icon={CheckCircle2} tone="green" sub="Last 24 hours" />
       </div>
 
       <section>
@@ -116,8 +116,8 @@ export function CheckerDesk() {
 
       <section>
         <div className="section-line">
-          <h2>Recently checked by you</h2>
-          <span className="muted-note">Last {stats.checks.length} approvals</span>
+          <h2>Recently checked by you (24h)</h2>
+          <span className="muted-note">Shown for 24 hours after verification</span>
         </div>
         {stats.checks.length ? (
           <div className="t-row-list">
@@ -130,7 +130,7 @@ export function CheckerDesk() {
             ))}
           </div>
         ) : (
-          <Empty icon={Eye} title="No approvals yet" text="Matches you approve with proof will be recorded here with a full audit trail." />
+          <Empty icon={Eye} title="No approvals in last 24h" text="Matches you approve appear here for 24 hours after verification." />
         )}
       </section>
 
