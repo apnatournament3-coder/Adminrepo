@@ -104,11 +104,11 @@ export function NotificationsPage() {
     setUnread((prev) => Math.max(0, prev - 1))
     try {
       await markNotificationRead(n.id)
-      if (n.link) navigate(n.link)
     } catch (err) {
       // Keep UI read to avoid the "unseen again" flicker; count will resync from server.
       toast(errorMessage(err), 'error')
     }
+    if (n.link) navigate(n.link)
   }
 
   const orgReveal = settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5
