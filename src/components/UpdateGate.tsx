@@ -50,16 +50,12 @@ export function UpdateGate() {
   const status = manual ?? auto
   if (!status.hasUpdate) return null
 
-  const mustUpdate = status.mustUpdate
-  const forceGate = Boolean(settings?.force_update) && auto.hasUpdate
-  const autoOpen = auto.hasUpdate && (mustUpdate || forceGate)
-  if (!manual && !autoOpen) return null
-  if (!mustUpdate && dismissed) return null
+  // Force popup for every available update.
+  const mustUpdate = true
+  if (!manual && !auto.hasUpdate) return null
 
   const close = () => {
-    if (mustUpdate) return
-    setManual(null)
-    setDismissed(true)
+    // forced
   }
 
   return (

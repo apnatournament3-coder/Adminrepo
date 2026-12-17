@@ -641,13 +641,7 @@ export function AdminSettings() {
               <Field label="Update download URL" hint="Direct APK / release link opened by the update button">
                 <Input value={form.update_url} onChange={(e) => update('update_url', e.target.value)} placeholder="https://github.com/.../apka-tournament.apk" />
               </Field>
-              <div className="gateway-row">
-                <div>
-                  <b>Force update gate</b>
-                  <small>Show the update popup automatically (dismissible unless below minimum version).</small>
-                </div>
-                <Switch checked={form.force_update} onChange={(v) => update('force_update', v)} label="Force update gate" />
-              </div>
+              <Alert tone="info">When a new version is available (latest version above user's app version), users will see a forced update popup automatically.</Alert>
             </div>
           </section>
 
