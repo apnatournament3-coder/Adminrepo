@@ -11,6 +11,8 @@ import {
   Trophy,
   UserCog,
   Wallet,
+  PlusCircle,
+  Megaphone,
   type LucideIcon,
 } from 'lucide-react'
 import type { TxnKind, WalletTxn } from '../lib/types'
@@ -30,6 +32,8 @@ const icons: Record<TxnKind, LucideIcon> = {
   admin_adjust: UserCog,
   bonus: Gift,
   penalty: Wallet,
+  tournament_create_fee: PlusCircle,
+  tournament_promotion: Megaphone,
 }
 
 export function TxnRow({ txn }: { txn: WalletTxn }) {

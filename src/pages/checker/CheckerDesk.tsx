@@ -19,26 +19,44 @@ import { useAsync } from '../../hooks/useAsync'
 import { Alert, Badge, Empty, PageHead, Spinner, StatCard, StatusBadge } from '../../components/ui'
 import { TournamentRow } from '../../components/TournamentCard'
 import { countdown, formatDateTime, formatINR } from '../../lib/utils'
+import type { Tournament } from '../../lib/types'
 
 export function CheckerDesk() {
-  const { profile } = useAuth()
+  const { profile, settings } = useAuth()
   const { data, loading, error } = useAsync(async () => {
     if (!profile) return null
     const [queue, checks] = await Promise.all([
-      getTournaments({ status: ['awaiting_verification', 'disputed'], limit: 100 }),
+      getTournaments({ status: ['awaiting_verification', 'disputed'], limit: 100, includePrivate: true }),
       getCheckedTournaments(profile.id),
     ])
     return { queue, checks }
   }, [profile?.id])
 
+  const resultHoursFor = (t: Tournament) =>
+    t.is_user_created
+      ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+      : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+  const verifyExtraFor = (t: Tournament) =>
+    t.is_user_created
+      ? (settings?.user_verify_extra_hours ?? 1)
+      : (settings?.org_verify_extra_hours ?? 1)
+  const deadlineFor = (t: Tournament) => {
+    const base = new Date(t.started_at ?? t.start_time).getTime() + resultHoursFor(t) * 3600_000
+    const extra = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + verifyExtraFor(t) * 3600_000 : 0
+    return new Date(Math.max(base, extra)).toISOString()
+  }
+
   const stats = useMemo(() => {
-    // Private tournaments are admin-only; keep them out of the checker queue entirely.
-    const queue = (data?.queue ?? []).filter((t) => !t.is_private)
+    // Private tournaments and admin-only user tournaments are verified by admin; keep them out of the checker queue.
+    const adminOnlyUser = Boolean(settings?.user_tournaments_admin_verify_no_checker)
+    const queue = (data?.queue ?? []).filter(
+      (t) => !t.is_private && !(t.is_user_created && adminOnlyUser),
+    )
     const awaiting = queue.filter((t) => t.status === 'awaiting_verification')
     const disputed = queue.filter((t) => t.status === 'disputed')
     const pool = awaiting.reduce((s, t) => s + t.entry_fee * t.joined_count, 0)
     return { queue, awaiting, disputed, pool, checks: data?.checks ?? [] }
-  }, [data])
+  }, [data, settings?.user_tournaments_admin_verify_no_checker])
 
   if (loading) {
     return (
@@ -56,11 +74,11 @@ export function CheckerDesk() {
       {error && <Alert tone="danger" title="Could not load the checker queue">{error}</Alert>}
       <Alert tone="warn" title="Check before you approve">
         Match the winner screenshot against the game UID, confirm the recording covers the full match and check that the
-        organiser is not the winner or a teammate. Rejecting adds a strike to the organiser.
+        organiser is not the winner or a teammate. Rejecting an organiser-created result adds a strike to the organiser.
       </Alert>
 
       <div className="stat-grid">
-        <StatCard label="Awaiting approval" value={stats.awaiting.length} icon={Timer} tone="gold" sub="Approve within the 6-hour rule" />
+        <StatCard label="Awaiting approval" value={stats.awaiting.length} icon={Timer} tone="gold" sub="Approve before the auto-cancel deadline" />
         <StatCard label="Rejected / disputed" value={stats.disputed.length} icon={FileWarning} tone="red" sub="Needs admin resolution" />
         <StatCard label="Proof pool pending" value={formatINR(stats.pool)} icon={ShieldCheck} tone="brand" sub="Fees tied to pending matches" />
         <StatCard label="Checked by you" value={stats.checks.length} icon={CheckCircle2} tone="green" sub="Recent approvals" />
@@ -74,9 +92,7 @@ export function CheckerDesk() {
         {stats.queue.length ? (
           <div className="checker-queue">
             {stats.queue.map((t) => {
-              const base = new Date(t.start_time).getTime() + 21600_000
-              const grace = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + 3600_000 : 0
-              const deadline = new Date(Math.max(base, grace)).toISOString()
+              const deadline = deadlineFor(t)
               return (
                 <Link to={`/checker/review/${t.id}`} key={t.id} className="checker-card">
                   <div className="checker-card-top">
@@ -109,7 +125,7 @@ export function CheckerDesk() {
           <Empty
             icon={CheckCircle2}
             title="Queue is clear"
-            text="No submitted results are waiting. New proof appears here instantly when an organiser submits within the 6-hour window."
+            text="No submitted results are waiting. New proof appears here instantly when an organiser submits within the configured result deadline."
           />
         )}
       </section>
@@ -142,7 +158,7 @@ export function CheckerDesk() {
           <div><b>Edited screenshot</b><p>Fonts, spacing or the scoreboard look altered. Ask for the raw file.</p></div>
           <div><b>Organiser collusion</b><p>The winner is a friend, teammate or alternate account of the organiser.</p></div>
           <div><b>Partial recording</b><p>The video starts near the end and does not show the full match.</p></div>
-          <div><b>Late submission</b><p>Proof is submitted after the strict 6-hour window; the safety tick cancels and refunds.</p></div>
+          <div><b>Late submission</b><p>Proof is submitted after the configured result deadline (or not approved in time); the system auto-cancels and refunds.</p></div>
         </div>
       </section>
 

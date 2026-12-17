@@ -90,6 +90,32 @@ export async function getSettings(): Promise<AppSettings | null> {
     admin_share: num(data.admin_share),
     min_deposit: num(data.min_deposit),
     min_withdrawal: num(data.min_withdrawal),
+    user_tournament_create_fee: num(data.user_tournament_create_fee),
+    tournament_promotion_fee: num(data.tournament_promotion_fee),
+    tournament_promotion_minutes: num(data.tournament_promotion_minutes),
+    user_tournament_winner_share: num(data.user_tournament_winner_share),
+    org_min_start_lead_minutes: num(data.org_min_start_lead_minutes),
+    user_min_start_lead_minutes: num(data.user_min_start_lead_minutes),
+    join_close_minutes_before_start: num(data.join_close_minutes_before_start),
+    room_reveal_minutes_before_start: num(data.room_reveal_minutes_before_start),
+    room_add_grace_minutes_after_start: num(data.room_add_grace_minutes_after_start),
+    result_deadline_hours: num(data.result_deadline_hours),
+    org_join_close_minutes: num(data.org_join_close_minutes),
+    user_join_close_minutes: num(data.user_join_close_minutes),
+    org_room_reveal_minutes: num(data.org_room_reveal_minutes),
+    user_room_reveal_minutes: num(data.user_room_reveal_minutes),
+    org_room_add_grace_minutes: num(data.org_room_add_grace_minutes),
+    user_room_add_grace_minutes: num(data.user_room_add_grace_minutes),
+    org_result_deadline_hours: num(data.org_result_deadline_hours),
+    user_result_deadline_hours: num(data.user_result_deadline_hours),
+    org_start_open_minutes: num(data.org_start_open_minutes),
+    user_start_open_minutes: num(data.user_start_open_minutes),
+    org_start_grace_minutes: num(data.org_start_grace_minutes),
+    user_start_grace_minutes: num(data.user_start_grace_minutes),
+    org_verify_extra_hours: num(data.org_verify_extra_hours),
+    user_verify_extra_hours: num(data.user_verify_extra_hours),
+    prize_hold_hours: num(data.prize_hold_hours),
+    report_window_hours: num(data.report_window_hours),
   }
 }
 
@@ -148,6 +174,7 @@ export interface TournamentFilters {
   gameId?: string
   organiserId?: string
   search?: string
+  includePrivate?: boolean
   limit?: number
 }
 
@@ -155,9 +182,9 @@ export async function getTournaments(filters: TournamentFilters = {}): Promise<T
   let query = supabase
     .from('tournaments')
     .select('*')
-    .eq('is_private', false)
     .order('start_time', { ascending: true })
     .limit(filters.limit ?? 100)
+  if (!filters.includePrivate && !filters.organiserId) query = query.eq('is_private', false)
   if (filters.status?.length) query = query.in('status', filters.status)
   if (filters.gameId) query = query.eq('game_id', filters.gameId)
   if (filters.organiserId) query = query.eq('organiser_id', filters.organiserId)
@@ -219,10 +246,11 @@ export interface MyEntry {
   tournament: Tournament | null
 }
 
-export async function getMyEntries(): Promise<MyEntry[]> {
+export async function getMyEntries(userId: string): Promise<MyEntry[]> {
   const { data, error } = await supabase
     .from('tournament_participants')
     .select('*, tournament:tournaments(*)')
+    .eq('user_id', userId)
     .order('joined_at', { ascending: false })
     .limit(120)
   if (error) fail(error)
@@ -295,10 +323,11 @@ export async function getWallet(userId: string): Promise<Wallet> {
 
 const toTxn = (r: Row): WalletTxn => ({ ...r, amount: num(r.amount), balance_after: num(r.balance_after) })
 
-export async function getMyTransactions(limit = 60): Promise<WalletTxn[]> {
+export async function getMyTransactions(userId: string, limit = 60): Promise<WalletTxn[]> {
   const { data, error } = await supabase
     .from('wallet_transactions')
     .select('*')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) fail(error)
@@ -307,10 +336,11 @@ export async function getMyTransactions(limit = 60): Promise<WalletTxn[]> {
 
 const toDeposit = (r: Row): Deposit => ({ ...r, amount: num(r.amount) })
 
-export async function getMyDeposits(): Promise<Deposit[]> {
+export async function getMyDeposits(userId: string): Promise<Deposit[]> {
   const { data, error } = await supabase
     .from('deposits')
     .select('*')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(50)
   if (error) fail(error)
@@ -319,10 +349,11 @@ export async function getMyDeposits(): Promise<Deposit[]> {
 
 const toWithdrawal = (r: Row): Withdrawal => ({ ...r, amount: num(r.amount) })
 
-export async function getMyWithdrawals(): Promise<Withdrawal[]> {
+export async function getMyWithdrawals(userId: string): Promise<Withdrawal[]> {
   const { data, error } = await supabase
     .from('withdrawals')
     .select('*')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(50)
   if (error) fail(error)
@@ -353,14 +384,25 @@ export async function requestWithdrawal(input: {
 
 // ---------------- notifications ----------------
 
-export async function getMyNotifications(limit = 80): Promise<Notification[]> {
+export async function getMyNotifications(userId: string, limit = 80): Promise<Notification[]> {
   const { data, error } = await supabase
     .from('notifications')
     .select('*')
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) fail(error)
   return data ?? []
+}
+
+export async function getUnreadNotificationCount(userId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('notifications')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('read', false)
+  if (error) fail(error)
+  return count ?? 0
 }
 
 export async function markNotificationsRead(): Promise<void> {
@@ -443,10 +485,11 @@ export async function fileComplaint(input: {
   })
 }
 
-export async function getMyComplaints(): Promise<Complaint[]> {
+export async function getMyComplaints(userId: string): Promise<Complaint[]> {
   const { data, error } = await supabase
     .from('complaints')
     .select('*')
+    .eq('from_user', userId)
     .order('created_at', { ascending: false })
     .limit(30)
   if (error) fail(error)
@@ -806,6 +849,69 @@ export async function adminUpsertGame(game: Partial<Game> & { name: string }) {
 
 export async function adminSendAnnouncement(title: string, body: string, link: string | null) {
   await rpc('admin_announce', { p_title: title, p_body: body, p_link: link })
+}
+
+export interface CleanupTransactionsInput {
+  olderThanDays?: number | null
+  userId?: string | null
+  includeLocked?: boolean
+}
+
+export interface CleanupTransactionsResult {
+  deleted: number
+  released_locked: number
+}
+
+export async function adminCleanupTransactions(input: CleanupTransactionsInput): Promise<CleanupTransactionsResult> {
+  const data = await rpc<Row>('admin_cleanup_transactions', {
+    p_older_than_days: input.olderThanDays ?? null,
+    p_user: input.userId ?? null,
+    p_include_locked: input.includeLocked ?? false,
+  })
+  return {
+    deleted: num(data?.deleted),
+    released_locked: num(data?.released_locked),
+  }
+}
+
+export interface CleanupTournamentsInput {
+  statuses: string[]
+  olderThanDays?: number | null
+  deleteTransactions?: boolean
+  force?: boolean
+}
+
+export interface CleanupTournamentsResult {
+  tournaments: number
+  transactions: number
+  participants: number
+  payouts: number
+  promotions: number
+  released_locked: number
+}
+
+export async function adminCleanupTournaments(input: CleanupTournamentsInput): Promise<CleanupTournamentsResult> {
+  const data = await rpc<Row>('admin_cleanup_tournaments', {
+    p_statuses: input.statuses,
+    p_older_than_days: input.olderThanDays ?? null,
+    p_delete_transactions: input.deleteTransactions ?? true,
+    p_force: input.force ?? false,
+  })
+  return {
+    tournaments: num(data?.tournaments),
+    transactions: num(data?.transactions),
+    participants: num(data?.participants),
+    payouts: num(data?.payouts),
+    promotions: num(data?.promotions),
+    released_locked: num(data?.released_locked),
+  }
+}
+
+export async function adminDeleteTournament(tournamentId: string, deleteTransactions = true): Promise<void> {
+  await rpc('admin_delete_tournament', {
+    p_tournament: tournamentId,
+    p_delete_transactions: deleteTransactions,
+  })
 }
 
 // ---------------- storage ----------------

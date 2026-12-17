@@ -22,6 +22,8 @@ export type TxnKind =
   | 'admin_adjust'
   | 'bonus'
   | 'penalty'
+  | 'tournament_create_fee'
+  | 'tournament_promotion'
 export type ComplaintStatus = 'open' | 'in_review' | 'resolved' | 'dismissed'
 export type RoleName = 'organiser' | 'checker' | 'admin'
 
@@ -131,6 +133,8 @@ export interface Tournament {
   started_at: string | null
   ended_at: string | null
   my_entry?: Participant | null
+  is_user_created: boolean
+  checker_id?: string | null
 }
 
 export interface Participant {
@@ -280,6 +284,22 @@ export interface AppSettings {
   room_reveal_minutes_before_start: number
   room_add_grace_minutes_after_start: number
   result_deadline_hours: number
+  org_join_close_minutes: number
+  user_join_close_minutes: number
+  org_room_reveal_minutes: number
+  user_room_reveal_minutes: number
+  org_room_add_grace_minutes: number
+  user_room_add_grace_minutes: number
+  org_result_deadline_hours: number
+  user_result_deadline_hours: number
+  org_start_open_minutes: number
+  user_start_open_minutes: number
+  org_start_grace_minutes: number
+  user_start_grace_minutes: number
+  org_verify_extra_hours: number
+  user_verify_extra_hours: number
+  prize_hold_hours: number
+  report_window_hours: number
   updated_at: string
 }
 

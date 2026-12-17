@@ -41,6 +41,7 @@ type Tab = 'deposit' | 'withdraw' | 'requests'
 
 export function WalletPage() {
   const { profile, wallet, settings, refreshWallet } = useAuth()
+  const holdHours = settings?.prize_hold_hours ?? 24
   const { toast, success } = useToast()
   const [params, setParams] = useSearchParams()
   const tab = (['deposit', 'withdraw', 'requests'].includes(params.get('tab') ?? '') ? params.get('tab') : 'deposit') as Tab
@@ -59,10 +60,11 @@ export function WalletPage() {
   const [withdrawError, setWithdrawError] = useState('')
 
   const { data, loading, error, reload } = useAsync(async () => {
+    if (!profile) return { deposits: [], withdrawals: [], txns: [] }
     const [deposits, withdrawals, txns] = await Promise.all([
-      getMyDeposits(),
-      getMyWithdrawals(),
-      getMyTransactions(12),
+      getMyDeposits(profile.id),
+      getMyWithdrawals(profile.id),
+      getMyTransactions(profile.id, 12),
     ])
     return { deposits, withdrawals, txns }
   }, [profile?.id])
@@ -285,7 +287,7 @@ export function WalletPage() {
                 <Button type="submit" block loading={depositBusy} icon={ArrowDownToLine}>Submit deposit for verification</Button>
               </form>
               <div className="limit-note">
-                <Info size={14} /> Max 5 deposit/withdrawal requests per 24 hours, with a 30-minute gap between requests.
+                <Info size={14} /> Max 5 deposit/withdrawal requests per 24 hours, with a 30-minute gap between requests. Winner prizes follow the platform prize-hold setting ({holdHours === 0 ? 'no hold' : `${holdHours}h`}).
               </div>
             </section>
           )}
@@ -298,7 +300,7 @@ export function WalletPage() {
               </div>
               {wallet.locked > 0 && (
                 <Alert tone="info" title="Locked prize money">
-                  {formatINR(wallet.locked)} is still locked (24-hour winner hold). It becomes available automatically.
+                  {formatINR(wallet.locked)} is still locked ({holdHours === 0 ? 'temporary hold' : `${holdHours}-hour winner hold`}). It becomes available automatically.
                 </Alert>
               )}
               <div className="available-row">
@@ -353,7 +355,7 @@ export function WalletPage() {
                 <Button type="submit" block loading={withdrawBusy} icon={ArrowUpFromLine}>Request withdrawal</Button>
               </form>
               <div className="limit-note">
-                <ShieldCheck size={14} /> Admin will verify your balance and pay manually. Winner prizes have a 24-hour hold.
+                <ShieldCheck size={14} /> Admin will verify your balance and pay manually. {holdHours === 0 ? 'Winner prizes are credited immediately.' : `Winner prizes have a ${holdHours}-hour hold.`}
               </div>
             </section>
           )}
@@ -413,7 +415,7 @@ export function WalletPage() {
               <div><span>Locked prizes</span><b>{formatINR(wallet.locked)}</b></div>
               <div className="total"><span>Total</span><b>{formatINR(wallet.balance + wallet.locked)}</b></div>
             </div>
-            <div className="breakdown-note"><Lock size={13} /> Winner prizes are held for 24 hours, then unlock automatically.</div>
+            <div className="breakdown-note"><Lock size={13} /> {holdHours === 0 ? 'Winner prizes are credited immediately with no hold.' : `Winner prizes are held for ${holdHours} hour${holdHours === 1 ? '' : 's'}, then unlock automatically.`}</div>
           </section>
 
           <section className="card">
@@ -446,10 +448,11 @@ export function WalletPage() {
           )}
 
           <section className="card">
-            <div className="card-head"><h2>Why 24h hold?</h2></div>
+            <div className="card-head"><h2>Why the prize hold?</h2></div>
             <p className="small-copy">
-              Winner prizes stay locked for 24 hours so admins and checkers can catch fake screenshots or
-              collusion before money leaves the platform. The hold releases automatically.
+              {holdHours === 0
+                ? 'Winner prizes are credited immediately. Admins can still audit proof and reverse fraudulent payouts.'
+                : `Winner prizes stay locked for ${holdHours} hour${holdHours === 1 ? '' : 's'} so admins and checkers can catch fake screenshots or collusion before money leaves the platform. The hold releases automatically.`}
             </p>
             <div className="mini-trust">
               <span><TrendingUp size={14} /> Transparent ledger</span>

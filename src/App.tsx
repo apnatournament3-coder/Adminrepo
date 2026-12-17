@@ -31,6 +31,7 @@ import { AdminWanted } from './pages/admin/AdminWanted'
 import { AdminGames } from './pages/admin/AdminGames'
 import { AdminAudit } from './pages/admin/AdminAudit'
 import { AdminSettings } from './pages/admin/AdminSettings'
+import { AdminCleanup } from './pages/admin/AdminCleanup'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -91,6 +92,7 @@ export function App() {
                   <Route path="games" element={<AdminGames />} />
                   <Route path="audit" element={<AdminAudit />} />
                   <Route path="settings" element={<AdminSettings />} />
+                  <Route path="cleanup" element={<AdminCleanup />} />
                 </Route>
 
                 <Route path="/app/*" element={<NotFound />} />

@@ -26,6 +26,7 @@ import {
   BanknoteArrowDown,
   Flag,
   ScrollText,
+  Database,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, Badge, Logo } from './ui'
@@ -76,6 +77,7 @@ function navGroups(profile: ReturnType<typeof useAuth>['profile']) {
         { to: '/admin/games', label: 'Games', icon: Gamepad2 },
         { to: '/admin/audit', label: 'Money audit', icon: ScrollText },
         { to: '/admin/settings', label: 'Platform settings', icon: Wrench },
+        { to: '/admin/cleanup', label: 'Data cleanup', icon: Database },
       ],
     })
   }

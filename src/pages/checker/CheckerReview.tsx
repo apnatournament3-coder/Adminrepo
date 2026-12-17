@@ -55,20 +55,32 @@ export function CheckerReview() {
     const t = await getTournament(id, profile.id)
     if (!t) throw new Error('Tournament not found.')
     if (t.is_private && !profile.is_admin) throw new Error('Private tournaments are reviewed by admin only.')
+    if (t.is_user_created && settings?.user_tournaments_admin_verify_no_checker && !profile.is_admin) {
+      throw new Error('This user-created tournament is verified by an admin only (no checker assigned).')
+    }
     const [participants, payouts] = await Promise.all([
       getParticipants(id).catch(() => []),
       getPayouts(id).catch(() => []),
     ])
     return { t, participants, payouts }
-  }, [id, profile?.id])
+  }, [id, profile?.id, settings?.user_tournaments_admin_verify_no_checker])
 
   const t = data?.t
+  const resultHours = t?.is_user_created
+    ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+    : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+  const verifyExtraHours = t?.is_user_created
+    ? (settings?.user_verify_extra_hours ?? 1)
+    : (settings?.org_verify_extra_hours ?? 1)
+  const prizeHoldHours = settings?.prize_hold_hours ?? 24
   const deadline = useMemo(() => {
     if (!t) return null
-    const base = new Date(t.start_time).getTime() + 21600_000
-    const submittedGrace = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + 3600_000 : 0
+    const base = new Date(t.started_at ?? t.start_time).getTime() + resultHours * 3600_000
+    const submittedGrace = t.result_submitted_at
+      ? new Date(t.result_submitted_at).getTime() + verifyExtraHours * 3600_000
+      : 0
     return new Date(Math.max(base, submittedGrace)).toISOString()
-  }, [t?.start_time, t?.result_submitted_at])
+  }, [t?.started_at, t?.start_time, t?.result_submitted_at, resultHours, verifyExtraHours])
   const secondsLeft = useCountdown(deadline)
   const isOwn = t?.organiser_id === profile?.id
   const winner = data?.participants.find((p) => p.user_id === t?.winner_id)
@@ -98,7 +110,7 @@ export function CheckerReview() {
     setApproving(true)
     try {
       await verifyTournament(t.id, true, '')
-      success('Result approved. Payouts settled. Your checker share credited to wallet.')
+      success(t.is_user_created ? 'Result approved. Payouts settled.' : 'Result approved. Payouts settled. Your checker share credited to wallet.')
       navigate('/checker')
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -113,7 +125,7 @@ export function CheckerReview() {
     setRejecting(true)
     try {
       await verifyTournament(t.id, false, reason.trim())
-      success('Result rejected. Organiser received a strike and admin was notified.')
+      success(t.is_user_created ? 'Result rejected. Admin was notified for dispute review.' : 'Result rejected. Organiser received a strike and admin was notified.')
       navigate('/checker')
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -146,10 +158,20 @@ export function CheckerReview() {
     t.split_organiser_pct != null &&
     t.split_checker_pct != null &&
     t.split_admin_pct != null
-  const wShare = hasCustomSplit ? Number(t.split_winner_pct) : (settings?.winner_share ?? 40)
-  const oShare = hasCustomSplit ? Number(t.split_organiser_pct) : (settings?.organiser_share ?? 20)
-  const cShare = hasCustomSplit ? Number(t.split_checker_pct) : (settings?.checker_share ?? 20)
-  const aShare = hasCustomSplit ? Number(t.split_admin_pct) : (settings?.admin_share ?? 20)
+  const userDefaultWinner = Math.max(50, Math.min(100, settings?.user_tournament_winner_share ?? 50))
+  const wShare = hasCustomSplit
+    ? Number(t.split_winner_pct)
+    : (t.is_user_created ? userDefaultWinner : (settings?.winner_share ?? 40))
+  const oShare = hasCustomSplit
+    ? Number(t.split_organiser_pct)
+    : (t.is_user_created ? 100 - userDefaultWinner : (settings?.organiser_share ?? 20))
+  const cShare = hasCustomSplit
+    ? Number(t.split_checker_pct)
+    : (t.is_user_created ? 0 : (settings?.checker_share ?? 20))
+  const aShare = hasCustomSplit
+    ? Number(t.split_admin_pct)
+    : (t.is_user_created ? 0 : (settings?.admin_share ?? 20))
+  const creatorShare = t.is_user_created ? Number(t.split_organiser_pct ?? 100 - wShare) : oShare
   const proofMissing = !t.proof_screenshot_url || !t.proof_video_url
   const locked = t.status !== 'awaiting_verification'
 
@@ -181,7 +203,7 @@ export function CheckerReview() {
       )}
       {t.status === 'awaiting_verification' && secondsLeft < 900 && (
         <Alert tone="danger" title="Auto-refund is close">
-          Only {Math.max(0, Math.floor(secondsLeft / 60))} minutes remain before the 6-hour safety rule cancels and refunds
+          Only {Math.max(0, Math.floor(secondsLeft / 60))} minute{Math.floor(secondsLeft / 60) === 1 ? '' : 's'} remain before the automatic result deadline cancels and refunds
           this match. Review now.
         </Alert>
       )}
@@ -303,15 +325,18 @@ export function CheckerReview() {
               Reject proof
             </Button>
             <div className="publish-note">
-              <AlertTriangle size={13} /> Approving credits the winner (locked 24h), organiser, checker and platform shares instantly.
+              <AlertTriangle size={13} /> {t.is_user_created
+                ? 'Approving credits the winner and creator shares. No checker or platform share is deducted.'
+                : 'Approving credits the organiser, checker and platform shares instantly.'}
+              {prizeHoldHours > 0 ? ` The winner prize is held for ${prizeHoldHours} hour${prizeHoldHours === 1 ? '' : 's'} before withdrawal.` : ' The winner prize is credited instantly.'}
             </div>
           </section>
 
           <section className="card">
             <div className="card-head"><h2><Wallet size={17} /> Payout preview</h2></div>
             <div className="preview-payouts">
-              <div><span>Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b><small>locked 24h</small></div>
-              <div><span>Organiser</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
+              <div><span>Winner</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b><small>{prizeHoldHours > 0 ? `locked ${prizeHoldHours}h` : 'credited now'}</small></div>
+              <div><span>{t.is_user_created ? 'Creator' : 'Organiser'}</span><b>{formatINR(Math.round((pool * creatorShare) / 100))}</b></div>
               <div><span>You (checker)</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b><small>credited now</small></div>
               <div><span>Platform</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
             </div>
@@ -334,7 +359,7 @@ export function CheckerReview() {
         open={rejectOpen}
         onClose={() => setRejectOpen(false)}
         title="Reject this proof?"
-        sub="The organiser gets a strike and admin is notified."
+        sub={t.is_user_created ? 'The match moves to disputed and admin is notified.' : 'The organiser gets a strike and admin is notified.'}
         footer={
           <>
             <Button variant="ghost" onClick={() => setRejectOpen(false)}>Cancel</Button>

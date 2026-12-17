@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import {
+  adminDeleteTournament,
   adminResolveDispute,
   adminSetTournamentPrivate,
   cancelTournament,
@@ -63,9 +64,11 @@ export function AdminTournaments() {
   const [reason, setReason] = useState('')
   const [cancelOpen, setCancelOpen] = useState(false)
   const [rejectOpen, setRejectOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteTxns, setDeleteTxns] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
 
-  const { data, loading, error, reload } = useAsync(() => getTournaments({ limit: 300 }), [])
+  const { data, loading, error, reload } = useAsync(() => getTournaments({ limit: 300, includePrivate: true }), [])
   const detail = useAsync(async () => {
     if (!selected) return null
     const [participants, payouts, joinPassword] = await Promise.all([
@@ -129,7 +132,7 @@ export function AdminTournaments() {
   }, [data])
 
   const refreshAll = async () => {
-    const fresh = await getTournaments({ limit: 300 })
+    const fresh = await getTournaments({ limit: 300, includePrivate: true })
     await reload()
     if (selected) setSelected(fresh.find((t) => t.id === selected.id) ?? null)
     await detail.reload()
@@ -156,8 +159,32 @@ export function AdminTournaments() {
     selected.split_organiser_pct != null &&
     selected.split_checker_pct != null &&
     selected.split_admin_pct != null
-  const wShare = hasCustomSplit ? Number(selected?.split_winner_pct) : (settings?.winner_share ?? 40)
+  const isUserTournament = Boolean(selected?.is_user_created)
+  const defaultWinnerShare = isUserTournament
+    ? Math.max(50, Math.min(100, settings?.user_tournament_winner_share ?? 50))
+    : (settings?.winner_share ?? 40)
+  const wShare = hasCustomSplit ? Number(selected?.split_winner_pct) : defaultWinnerShare
   const isOwn = selected?.organiser_id === profile?.id
+  const adminOnlyVerify = Boolean(
+    selected?.is_private ||
+    (isUserTournament && settings?.user_tournaments_admin_verify_no_checker),
+  )
+
+  const timingsFor = (t: Tournament) => {
+    const user = Boolean(t.is_user_created)
+    const resultHours = user
+      ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+      : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+    const verifyExtraHours = user
+      ? (settings?.user_verify_extra_hours ?? 1)
+      : (settings?.org_verify_extra_hours ?? 1)
+    const baseMs = new Date(t.started_at ?? t.start_time).getTime() + resultHours * 3600_000
+    const submittedMs = t.result_submitted_at
+      ? new Date(t.result_submitted_at).getTime() + verifyExtraHours * 3600_000
+      : 0
+    const deadlineMs = Math.max(baseMs, submittedMs)
+    return { resultHours, verifyExtraHours, deadline: new Date(deadlineMs).toISOString(), overdue: deadlineMs < Date.now() }
+  }
 
   return (
     <div className="stack">
@@ -195,10 +222,9 @@ export function AdminTournaments() {
       ) : (
         <div className="admin-tournament-list">
           {filtered.map((t) => {
-            const base = new Date(t.start_time).getTime() + 21600_000
-            const grace = t.result_submitted_at ? new Date(t.result_submitted_at).getTime() + 3600_000 : 0
-            const deadline = new Date(Math.max(base, grace))
-            const overdue = t.status === 'awaiting_verification' && deadline.getTime() < Date.now()
+            const timing = timingsFor(t)
+            const overdue = ['awaiting_verification', 'disputed'].includes(t.status) && timing.overdue
+            const adminOnly = t.is_private || (t.is_user_created && Boolean(settings?.user_tournaments_admin_verify_no_checker))
             return (
               <button className="admin-tournament-row" key={t.id} onClick={() => setSelected(t)}>
                 <span className={cn('admin-t-orb', `tone-${gameTone(t.game)}`)}>{t.game?.name?.slice(0, 2).toUpperCase() ?? 'AT'}</span>
@@ -206,6 +232,9 @@ export function AdminTournaments() {
                   <div className="admin-t-title">
                     <b>{t.title}</b>
                     <StatusBadge status={t.status} />
+                    {t.is_private && <Badge tone="info">Private</Badge>}
+                    {t.is_user_created && <Badge tone="brand">User-created</Badge>}
+                    {adminOnly && <Badge tone="warn">Admin verify</Badge>}
                     {overdue && <Badge tone="danger">auto-cancel due</Badge>}
                   </div>
                   <small>
@@ -266,6 +295,7 @@ export function AdminTournaments() {
               {['upcoming', 'full', 'live'].includes(selected.status) && (
                 <Button variant="danger" icon={XCircle} onClick={() => setCancelOpen(true)}>Cancel & refund</Button>
               )}
+              <Button variant="ghost" icon={XCircle} onClick={() => { setDeleteTxns(true); setDeleteOpen(true) }}>Delete</Button>
               <Link to={`/app/tournaments/${selected.id}`} className="btn btn-ghost btn-sm">Open page <ExternalLink size={14} /></Link>
             </>
           ) : null
@@ -285,7 +315,7 @@ export function AdminTournaments() {
               {detail.data?.joinPassword && <div><span>Join password</span><b>{detail.data.joinPassword}</b></div>}
               <div>
                 <span>Verification</span>
-                <b>{selected.is_private ? 'Private · admin only' : 'Public · checker/admin'}</b>
+                <b>{selected.is_private ? 'Private · admin only' : isUserTournament && settings?.user_tournaments_admin_verify_no_checker ? 'User-created · admin only (no checker)' : 'Checker/admin'}</b>
                 {!['completed', 'cancelled'].includes(selected.status) && (
                   <button
                     className="inline-link"
@@ -304,9 +334,10 @@ export function AdminTournaments() {
             </div>
 
             {selected.status === 'disputed' && (
-              <Alert tone="danger" title="Checker rejected this result">
+              <Alert tone="danger" title={adminOnlyVerify ? 'Admin rejected this result' : 'Checker rejected this result'}>
                 {selected.rejection_reason || 'No reason recorded.'} Settle only if the proof is genuinely valid, otherwise
                 cancel and refund every player.
+                {!selected.is_user_created && ' A strike was added to the organiser.'}
               </Alert>
             )}
             {selected.cancelled_reason && (
@@ -341,10 +372,14 @@ export function AdminTournaments() {
                 {selected.result_submitted_at && <span className="muted-note">Submitted {formatDateTime(selected.result_submitted_at)}</span>}
                 {selected.verified_at && <span className="muted-note">Verified {formatDateTime(selected.verified_at)}</span>}
                 {selected.result_note && <p>{selected.result_note}</p>}
-                {selected.status === 'awaiting_verification' && (
+                {['awaiting_verification', 'disputed'].includes(selected.status) && (
                   <div className="deadline-note">
-                    <Clock size={13} /> Auto-refund deadline: {formatDateTime(new Date(new Date(selected.start_time).getTime() + 21600_000).toISOString())}
+                    <Clock size={13} /> Auto-refund deadline: {formatDateTime(timingsFor(selected).deadline)} ·
+                    {' '}result due within {timingsFor(selected).resultHours}h of start + {timingsFor(selected).verifyExtraHours}h verification
                   </div>
+                )}
+                {selected.is_private && (
+                  <span className="muted-note">Private tournament — verified by admin only.</span>
                 )}
               </div>
             </div>
@@ -394,7 +429,7 @@ export function AdminTournaments() {
         open={rejectOpen && Boolean(selected)}
         onClose={() => setRejectOpen(false)}
         title="Reject result?"
-        sub="Organiser gets a strike. The match moves to disputed."
+        sub={selected?.is_user_created ? 'The match moves to disputed for admin review. No organiser strike is added.' : 'Organiser gets a strike. The match moves to disputed.'}
         footer={
           <>
             <Button variant="ghost" onClick={() => setRejectOpen(false)}>Cancel</Button>
@@ -402,7 +437,11 @@ export function AdminTournaments() {
               variant="danger"
               icon={XCircle}
               loading={busy === 'reject'}
-              onClick={() => selected && run('reject', () => verifyTournament(selected.id, false, reason.trim()), 'Result rejected and organiser penalised.')}
+              onClick={() => {
+                if (!selected) return
+                if (reason.trim().length < 3) return toast('Give a clear rejection reason (at least 3 characters).', 'error')
+                void run('reject', () => verifyTournament(selected.id, false, reason.trim()), selected.is_user_created ? 'Result rejected and moved to disputed.' : 'Result rejected and organiser penalised.')
+              }}
             >
               Reject result
             </Button>
@@ -428,7 +467,11 @@ export function AdminTournaments() {
               variant="danger"
               icon={XCircle}
               loading={busy === 'cancel'}
-              onClick={() => selected && run('cancel', () => cancelTournament(selected.id, reason.trim()), 'Tournament cancelled and entries refunded.')}
+              onClick={() => {
+                if (!selected) return
+                if (reason.trim().length < 3) return toast('Give a cancellation reason (at least 3 characters).', 'error')
+                void run('cancel', () => cancelTournament(selected.id, reason.trim()), 'Tournament cancelled and entries refunded.')
+              }}
             >
               Cancel & refund
             </Button>
@@ -442,6 +485,41 @@ export function AdminTournaments() {
           <Field label="Reason">
             <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Reason shown to players" maxLength={500} />
           </Field>
+        </div>
+      </Modal>
+
+      <Modal
+        open={deleteOpen && Boolean(selected)}
+        onClose={() => setDeleteOpen(false)}
+        title="Permanently delete tournament?"
+        sub="This removes the tournament and cannot be undone."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button
+              variant="danger"
+              icon={XCircle}
+              loading={busy === 'delete'}
+              onClick={() => selected && run('delete', async () => {
+                await adminDeleteTournament(selected.id, deleteTxns)
+                setSelected(null)
+              }, 'Tournament permanently deleted.')}
+            >
+              Delete permanently
+            </Button>
+          </>
+        }
+      >
+        <div className="form">
+          <Alert tone="danger" title="Use for old or fake data">
+            Deletes “{selected?.title}”, its participants, payouts, room credentials, join password and promotions.
+            {selected && !['completed', 'cancelled'].includes(selected.status) && ' Active/pending matches are cancelled and all players refunded first.'}
+            {' '}If linked transactions are deleted, any locked prize amounts are released to available balance first.
+          </Alert>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+            <input type="checkbox" checked={deleteTxns} onChange={(e) => setDeleteTxns(e.target.checked)} />
+            Also delete wallet transactions linked to this tournament
+          </label>
         </div>
       </Modal>
     </div>

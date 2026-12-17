@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { getMyNotifications, getSettings, getWallet, subscribeToNotifications } from '../lib/api'
+import { getSettings, getUnreadNotificationCount, getWallet, subscribeToNotifications } from '../lib/api'
 import { supabase, isConfigured } from '../lib/supabase'
 import { signOut as doSignOut } from '../lib/auth'
 import type { AppSettings, Profile, Wallet } from '../lib/types'
@@ -74,12 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const [w, s, notifs] = await Promise.allSettled([
         getWallet(userId),
         getSettings(),
-        getMyNotifications(40),
+        getUnreadNotificationCount(userId),
       ])
       if (!mounted.current) return
       if (w.status === 'fulfilled') setWallet(w.value)
       if (s.status === 'fulfilled') setSettings(s.value)
-      if (notifs.status === 'fulfilled') setUnread(notifs.value.filter((n) => !n.read).length)
+      if (notifs.status === 'fulfilled') setUnread(notifs.value)
     },
     [],
   )

@@ -142,11 +142,43 @@ export function TournamentDetail() {
   const joined = Boolean(tournament?.my_entry)
   const banned = profile ? isBanned(profile.banned_until, profile.is_banned) : false
 
+  const isUserTournament = Boolean(tournament?.is_user_created)
+  const leadMin = isUserTournament
+    ? (settings?.user_min_start_lead_minutes ?? 10)
+    : (settings?.org_min_start_lead_minutes ?? 10)
+  const joinCloseMin = isUserTournament
+    ? (settings?.user_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
+    : (settings?.org_join_close_minutes ?? settings?.join_close_minutes_before_start ?? 5)
+  const revealMin = isUserTournament
+    ? (settings?.user_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
+    : (settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
+  const roomGraceMin = isUserTournament
+    ? (settings?.user_room_add_grace_minutes ?? settings?.room_add_grace_minutes_after_start ?? 15)
+    : (settings?.org_room_add_grace_minutes ?? settings?.room_add_grace_minutes_after_start ?? 15)
+  const startOpenMin = isUserTournament
+    ? (settings?.user_start_open_minutes ?? 10)
+    : (settings?.org_start_open_minutes ?? 10)
+  const startGraceMin = isUserTournament
+    ? (settings?.user_start_grace_minutes ?? 5)
+    : (settings?.org_start_grace_minutes ?? 5)
+  const resultDeadlineHours = isUserTournament
+    ? (settings?.user_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+    : (settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6)
+  const verifyExtraHours = isUserTournament
+    ? (settings?.user_verify_extra_hours ?? 1)
+    : (settings?.org_verify_extra_hours ?? 1)
+  const prizeHoldHours = settings?.prize_hold_hours ?? 24
+  const reportWindowHours = settings?.report_window_hours ?? 10
+  const adminOnlyVerify = Boolean(
+    tournament?.is_private ||
+    (isUserTournament && settings?.user_tournaments_admin_verify_no_checker),
+  )
+
   const secondsToStart = useCountdown(tournament?.start_time)
   const started = secondsToStart <= 0
   const revealAt = useMemo(
-    () => (tournament ? new Date(new Date(tournament.start_time).getTime() - 5 * 60_000).toISOString() : null),
-    [tournament?.start_time],
+    () => (tournament ? new Date(new Date(tournament.start_time).getTime() - revealMin * 60_000).toISOString() : null),
+    [tournament?.start_time, revealMin],
   )
 
   const creds = useAsync<RoomCredentials | null>(async () => {
@@ -168,11 +200,11 @@ export function TournamentDetail() {
   }, [id, tournament?.organiser_id, isOwner, adminOn])
 
   useEffect(() => {
-    if (joined && secondsToStart <= 300 && !revealFetched) {
+    if (joined && secondsToStart <= revealMin * 60 && !revealFetched) {
       setRevealFetched(true)
       setRevealTick((v) => v + 1)
     }
-  }, [joined, secondsToStart, revealFetched])
+  }, [joined, secondsToStart, revealFetched, revealMin])
 
   useEffect(() => {
     if (!tournament?.proof_screenshot_url || !privileged) return
@@ -188,8 +220,8 @@ export function TournamentDetail() {
     if (
       creds.data?.revealed &&
       joined &&
-      secondsToStart <= 300 &&
-      secondsToStart > -1800 &&
+      secondsToStart <= revealMin * 60 &&
+      secondsToStart > -(roomGraceMin * 60) &&
       !popupShown.current
     ) {
       const key = `room-seen-${id}`
@@ -199,7 +231,7 @@ export function TournamentDetail() {
       }
       popupShown.current = true
     }
-  }, [creds.data?.revealed, joined, secondsToStart, id])
+  }, [creds.data?.revealed, joined, secondsToStart, id, revealMin, roomGraceMin])
 
   if (loading) {
     return (
@@ -231,23 +263,42 @@ export function TournamentDetail() {
     tournament.split_organiser_pct != null &&
     tournament.split_checker_pct != null &&
     tournament.split_admin_pct != null
-  const winnerShare = hasCustomSplit ? Number(tournament.split_winner_pct) : (settings?.winner_share ?? 40)
-  const orgShare = hasCustomSplit ? Number(tournament.split_organiser_pct) : (settings?.organiser_share ?? 20)
-  const chkShare = hasCustomSplit ? Number(tournament.split_checker_pct) : (settings?.checker_share ?? 20)
-  const admShare = hasCustomSplit ? Number(tournament.split_admin_pct) : (settings?.admin_share ?? 20)
-  const winnerAmount = Math.round((pool * winnerShare) / 100)
-  const orgAmount = Math.round((pool * orgShare) / 100)
-  const chkAmount = Math.round((pool * chkShare) / 100)
-  const admAmount = Math.round((pool * admShare) / 100)
+  const defaultWinnerShare = isUserTournament
+    ? Math.max(50, Math.min(100, settings?.user_tournament_winner_share ?? 50))
+    : (settings?.winner_share ?? 40)
+  const defaultOrgShare = isUserTournament ? 100 - defaultWinnerShare : (settings?.organiser_share ?? 20)
+  const defaultChkShare = isUserTournament ? 0 : (settings?.checker_share ?? 20)
+  const defaultAdmShare = isUserTournament ? 0 : (settings?.admin_share ?? 20)
+  const winnerShare = hasCustomSplit ? Number(tournament.split_winner_pct) : defaultWinnerShare
+  const orgShare = hasCustomSplit ? Number(tournament.split_organiser_pct) : defaultOrgShare
+  const chkShare = hasCustomSplit ? Number(tournament.split_checker_pct) : defaultChkShare
+  const admShare = hasCustomSplit ? Number(tournament.split_admin_pct) : defaultAdmShare
+  const winnerAmount = isUserTournament
+    ? Math.round((pool * winnerShare) / 100)
+    : Math.round((pool * winnerShare) / 100)
+  const orgAmount = isUserTournament ? pool - winnerAmount : Math.round((pool * orgShare) / 100)
+  const chkAmount = isUserTournament ? 0 : Math.round((pool * chkShare) / 100)
+  const admAmount = isUserTournament ? 0 : Math.round((pool * admShare) / 100)
   const canAfford = wallet.balance >= tournament.entry_fee
-  const joinOpenNow = tournament.status === 'upcoming' && !started && !joined && !banned && !isOwner && !settings?.maintenance_mode
-  const resultWindow = started && secondsToStart > -21600 && ['live', 'full', 'upcoming'].includes(tournament.status)
-  const credWindow = started && secondsToStart > -900 && ['upcoming', 'full', 'live'].includes(tournament.status)
-  const canEditCreds = !started && ['upcoming', 'full'].includes(tournament.status)
-  const checkInOpen = !tournament.started_at && secondsToStart <= 600 && secondsToStart > -300 && ['upcoming', 'full'].includes(tournament.status)
-  const canStartNow = secondsToStart <= 600 && secondsToStart > -300
-  const checkerCanReport = checkerOn && (adminOn || (!tournament.is_private && ['awaiting_verification', 'disputed'].includes(tournament.status)))
-  const canReportUnfair = Boolean(tournament.ended_at) && (Date.now() - new Date(tournament.ended_at as string).getTime()) < 10*60*60*1000 && (isOwner || adminOn || checkerCanReport)
+  const canJoinNow = tournament.status === 'upcoming' && secondsToStart > joinCloseMin * 60 && !joined && !banned && !settings?.maintenance_mode && tournament.joined_count < tournament.total_slots
+  const resultBaseMs = new Date(tournament.started_at ?? tournament.start_time).getTime()
+  const resultDeadlineAt = new Date(resultBaseMs + resultDeadlineHours * 3600_000).toISOString()
+  const resultSubmitOpen = Boolean(tournament.started_at && tournament.ended_at) &&
+    Date.now() <= resultBaseMs + resultDeadlineHours * 3600_000 &&
+    ['live', 'awaiting_verification', 'disputed'].includes(tournament.status)
+  const verifyDeadlineAt = (() => {
+    if (!tournament.result_submitted_at) return resultDeadlineAt
+    const base = resultBaseMs + resultDeadlineHours * 3600_000
+    const extra = new Date(tournament.result_submitted_at).getTime() + verifyExtraHours * 3600_000
+    return new Date(Math.max(base, extra)).toISOString()
+  })()
+  const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart > -(roomGraceMin * 60)
+  const checkInOpen = !tournament.started_at && secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60) && ['upcoming', 'full'].includes(tournament.status)
+  const canStartNow = secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60)
+  // Private tournaments and admin-only user-created tournaments are verified by admin.
+  // Checkers must not see or use reporting controls for those tournaments.
+  const checkerCanReport = checkerOn && (adminOn || (!adminOnlyVerify && (['awaiting_verification', 'disputed'].includes(tournament.status) || tournament.checker_id === profile?.id)))
+  const canReportUnfair = Boolean(tournament.ended_at) && (Date.now() - new Date(tournament.ended_at as string).getTime()) < reportWindowHours * 3600_000 && (isOwner || adminOn || checkerCanReport)
 
   const openJoin = () => {
     setJoinError('')
@@ -282,7 +333,7 @@ export function TournamentDetail() {
     setCredBusy(true)
     try {
       await submitCredentials(tournament.id, roomId.trim(), roomPass.trim())
-      success('Room details saved. Players will see them before start (as set by admin).')
+      success(`Room details saved. Joined players will see them ${revealMin} minute${revealMin === 1 ? '' : 's'} before start.`)
       setCredForm(false)
       await reload()
       setRevealTick((v) => v + 1)
@@ -311,7 +362,7 @@ export function TournamentDetail() {
         screenshotPath: proofPath,
         note: resultNote.trim(),
       })
-      success('Result submitted. A scam checker will verify the proof.')
+      success(adminOnlyVerify ? 'Result submitted. An admin will verify the proof.' : 'Result submitted. A scam checker will verify the proof.')
       setResultOpen(false)
       setVideoFile(null)
       await reload()
@@ -359,9 +410,8 @@ export function TournamentDetail() {
   const share = async () => {
     const url = window.location.href
     const downloadUrl = 'https://github.com/apnatournament3-coder/Adminrepo/releases/latest/download/apka-tournament.apk'
-    const winnerShare = settings?.winner_share ?? 40
-    const pool = (tournament?.entry_fee ?? 0) * (tournament?.joined_count ?? 0)
-    const winnerPrize = Math.floor((pool * winnerShare) / 100)
+    const sharePool = (tournament?.entry_fee ?? 0) * (tournament?.joined_count ?? 0)
+    const winnerPrize = Math.floor((sharePool * winnerShare) / 100)
     const codeLine = tournament?.join_code ? `\n🔑 Join code: ${tournament.join_code}` : ''
     const text = `🏆 ${tournament?.title ?? 'Tournament'}\n🎮 ${tournament?.game?.name ?? 'Game'} • ${tournament?.mode ?? ''}\n💰 Entry ₹${tournament?.entry_fee ?? 0} • Winner prize ~₹${winnerPrize}${codeLine}\n🔗 Join: ${url}\n📲 Download app: ${downloadUrl}`
     try {
@@ -463,7 +513,9 @@ export function TournamentDetail() {
       )}
       {tournament.status === 'awaiting_verification' && (
         <Alert tone="warn" title="Result under review">
-          Winner and proof were submitted. A scam checker (who is not the organiser) must approve it before payouts.
+          {adminOnlyVerify
+            ? 'Winner and proof were submitted. An admin must approve this result before payouts (no scam checker is assigned).'
+            : 'Winner and proof were submitted. A scam checker (who is not the organiser) must approve it before payouts.'}
         </Alert>
       )}
       {banned && (
@@ -504,21 +556,29 @@ export function TournamentDetail() {
                 <strong>{pool > 0 ? formatINR(winnerAmount) : '—'}</strong>
               </div>
               <div className="payout-item">
-                <span><Users size={17} /> Organiser</span>
+                <span><Users size={17} /> {isUserTournament ? 'Creator share' : 'Organiser'}</span>
                 <strong>{pool > 0 ? formatINR(orgAmount) : '—'}</strong>
               </div>
-              <div className="payout-item">
-                <span><ShieldCheck size={17} /> Scam checker</span>
-                <strong>{pool > 0 ? formatINR(chkAmount) : '—'}</strong>
-              </div>
-              <div className="payout-item">
-                <span><Sparkles size={17} /> Platform</span>
-                <strong>{pool > 0 ? formatINR(admAmount) : '—'}</strong>
-              </div>
+              {!isUserTournament && (
+                <>
+                  <div className="payout-item">
+                    <span><ShieldCheck size={17} /> Scam checker</span>
+                    <strong>{pool > 0 ? formatINR(chkAmount) : '—'}</strong>
+                  </div>
+                  <div className="payout-item">
+                    <span><Sparkles size={17} /> Platform</span>
+                    <strong>{pool > 0 ? formatINR(admAmount) : '—'}</strong>
+                  </div>
+                </>
+              )}
             </div>
             <div className="payout-note">
               <Info size={14} />
-              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>. Prize money is calculated automatically. Winner prize unlocks after 24 hours.
+              Pool = {tournament.entry_fee === 0 ? 'FREE tournament' : `${formatINR(tournament.entry_fee)} × ${tournament.joined_count} filled slots`} = <b>{formatINR(pool)}</b>.{' '}
+              {isUserTournament
+                ? `Winner receives ${winnerShare}% and the creator receives ${100 - winnerShare}%. ${adminOnlyVerify ? 'This match is admin-verified (no checker share).' : ''} `
+                : `Winner ${winnerShare}% · organiser ${orgShare}% · checker ${chkShare}% · platform ${admShare}%. `}
+              {prizeHoldHours > 0 ? `Winner prize unlocks after ${prizeHoldHours} hour${prizeHoldHours === 1 ? '' : 's'}.` : 'Winner prize is credited instantly.'}
             </div>
           </section>
 
@@ -534,9 +594,9 @@ export function TournamentDetail() {
               )}
             </div>
             <div className="rule-chips">
-              <span><ShieldCheck size={13} /> Independent checker approval</span>
-              <span><Clock size={13} /> Result before deadline</span>
-              <span><Wallet size={13} /> Auto refund on cancel</span>
+              <span><ShieldCheck size={13} /> {adminOnlyVerify ? 'Admin verification' : 'Independent checker approval'}</span>
+              <span><Clock size={13} /> Result within {resultDeadlineHours}h of start</span>
+              <span><Wallet size={13} /> {prizeHoldHours > 0 ? `Prize hold ${prizeHoldHours}h` : 'Prize credited instantly'}</span>
             </div>
           </section>
 
@@ -615,7 +675,7 @@ export function TournamentDetail() {
 
           {privileged && (tournament.proof_video_url || tournament.proof_screenshot_url) && (
             <section className="card">
-              <div className="card-head"><h2>Submitted proof</h2><Badge tone="warn">Checker only</Badge></div>
+              <div className="card-head"><h2>Submitted proof</h2><Badge tone="warn">{adminOnlyVerify ? 'Admin verification' : 'Checker verification'}</Badge></div>
               <div className="proof-box">
                 {proofUrl ? (
                   <a href={proofUrl} target="_blank" rel="noreferrer" className="proof-thumb">
@@ -640,7 +700,7 @@ export function TournamentDetail() {
                   {tournament.result_note && <p>{tournament.result_note}</p>}
                 </div>
               </div>
-              {(tournament.status === 'awaiting_verification' || tournament.status === 'disputed') && (checkerOn || adminOn) && !isOwner && (
+              {(tournament.status === 'awaiting_verification' || tournament.status === 'disputed') && (checkerOn || adminOn) && !isOwner && (adminOn || !adminOnlyVerify) && (
                 <Link to={adminOn ? `/admin/tournaments?focus=${tournament.id}` : `/checker/review/${tournament.id}`} className="btn btn-primary btn-sm">
                   <ShieldCheck size={16} /> {adminOn ? 'Go to Admin Tournaments to verify' : 'Review & verify'}
                 </Link>
@@ -672,17 +732,17 @@ export function TournamentDetail() {
               <div className={cn('tl-item', (tournament.joined_count > 0 || started) && 'done')}>
                 <span /><div><b>Joining open</b><small>{tournament.joined_count} of {tournament.total_slots} slots filled</small></div>
               </div>
-              <div className={cn('tl-item', started && 'done')}>
-                <span /><div><b>Room details unlock</b><small>Before start (admin setting)</small></div>
+              <div className={cn('tl-item', (started || secondsToStart <= revealMin * 60) && 'done')}>
+                <span /><div><b>Room details unlock</b><small>{revealMin} minute{revealMin === 1 ? '' : 's'} before start</small></div>
               </div>
               <div className={cn('tl-item', started && 'done')}>
                 <span /><div><b>Match starts</b><small>{formatDateTime(tournament.start_time)}</small></div>
               </div>
               <div className={cn('tl-item', tournament.result_submitted_at && 'done')}>
-                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : 'Before deadline (admin setting)'}</small></div>
+                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : `Within ${resultDeadlineHours} hour${resultDeadlineHours === 1 ? '' : 's'} of start`}</small></div>
               </div>
               <div className={cn('tl-item', tournament.verified_at && 'done')}>
-                <span /><div><b>Checker approved</b><small>{tournament.verified_at ? formatDateTime(tournament.verified_at) : 'Independent verification'}</small></div>
+                <span /><div><b>{adminOnlyVerify ? 'Admin approved' : 'Checker approved'}</b><small>{tournament.verified_at ? formatDateTime(tournament.verified_at) : (adminOnlyVerify ? 'Admin verification' : 'Independent verification')}</small></div>
               </div>
             </div>
           </section>
@@ -711,7 +771,7 @@ export function TournamentDetail() {
                 <span>Wallet</span>
                 <b>{formatINR(wallet.balance)}</b>
               </div>
-              {tournament.status === 'upcoming' && secondsToStart > 300 && !banned ? (
+              {canJoinNow ? (
                 <>
                   {settings?.maintenance_mode && <Alert tone="warn">Joining is paused for maintenance.</Alert>}
                   {!canAfford && tournament.entry_fee > 0 && (
@@ -720,18 +780,33 @@ export function TournamentDetail() {
                   <Button block size="lg" onClick={openJoin} disabled={!canAfford && tournament.entry_fee > 0} icon={Ticket}>
                     {tournament.entry_fee === 0 ? 'Join free' : `Join for ${formatINR(tournament.entry_fee)}`}
                   </Button>
+                  <small className="muted-note">Joining closes {joinCloseMin} minute{joinCloseMin === 1 ? '' : 's'} before start.</small>
                   <Link to="/app/wallet?tab=deposit" className="btn btn-ghost btn-sm btn-block">
                     <Plus size={15} /> Add money to wallet
                   </Link>
                 </>
               ) : (
                 <Button block disabled>
-                  {tournament.status === 'completed' ? 'Match completed' : tournament.status === 'cancelled' ? 'Cancelled' : tournament.status === 'full' ? 'Slots full' : 'Joining closed'}
+                  {joined
+                    ? 'Already joined'
+                    : banned
+                      ? 'Account restricted'
+                      : settings?.maintenance_mode
+                        ? 'Maintenance mode'
+                        : tournament.status === 'completed'
+                          ? 'Match completed'
+                          : tournament.status === 'cancelled'
+                            ? 'Cancelled'
+                            : tournament.joined_count >= tournament.total_slots
+                              ? 'Slots full'
+                              : secondsToStart <= joinCloseMin * 60
+                                ? 'Joining closed'
+                                : 'Joining unavailable'}
                 </Button>
               )}
               <ul className="join-points">
                 <li><CheckCircle2 size={14} /> Random slot number</li>
-                <li><CheckCircle2 size={14} /> Room details 5 min before</li>
+                <li><CheckCircle2 size={14} /> Room details {revealMin} min before</li>
                 <li><CheckCircle2 size={14} /> Entry refunded if cancelled</li>
               </ul>
             </section>
@@ -780,7 +855,7 @@ export function TournamentDetail() {
               ) : (
                 <div className="room-locked">
                   <span><Lock size={22} /></span>
-                  <b>Unlocks before start</b>
+                  <b>Unlocks {revealMin} min before start</b>
                   <Countdown target={revealAt} className="big-countdown" />
                   <small>{formatDateTime(revealAt)}</small>
                   {isOwner && canEditCreds && (
@@ -801,7 +876,7 @@ export function TournamentDetail() {
             <section className="card organiser-controls">
               <div className="card-head"><h2>Organiser controls</h2><Badge tone="brand">Host</Badge></div>
               <div className="oc-note">
-                <ShieldAlert size={14} /> Check players 10 minutes before start. Start the match within 5 minutes after start time.
+                <ShieldAlert size={14} /> Check players from {startOpenMin} minute{startOpenMin === 1 ? '' : 's'} before start. Start the match from {startOpenMin} minute{startOpenMin === 1 ? '' : 's'} before until {startGraceMin} minute{startGraceMin === 1 ? '' : 's'} after start time.
               </div>
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <div className="start-timer-box">
@@ -848,7 +923,7 @@ export function TournamentDetail() {
               <Button size="sm" variant="outline" block onClick={() => setCredForm(true)} disabled={!canEditCreds}>
                 <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}
               </Button>
-              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details are locked after start time.</small>}
+              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Room details are locked {roomGraceMin} minute{roomGraceMin === 1 ? '' : 's'} after start time.</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
                   setMatchBusy('start')
@@ -865,9 +940,15 @@ export function TournamentDetail() {
                   <CheckCircle2 size={15} /> End match
                 </Button>
               )}
-              <Button size="sm" variant="outline" block onClick={() => setResultOpen(true)} disabled={!resultWindow || (!!tournament.started_at && !tournament.ended_at)}>
-                <Medal size={15} /> Submit winner & proof
+              <Button size="sm" variant="outline" block onClick={() => setResultOpen(true)} disabled={!resultSubmitOpen}>
+                <Medal size={15} /> {tournament.result_submitted_at ? 'Resubmit winner & proof' : 'Submit winner & proof'}
               </Button>
+              {!resultSubmitOpen && tournament.started_at && !tournament.ended_at && (
+                <small className="muted-note">End the match first, then submit the winner and proof.</small>
+              )}
+              {tournament.started_at && tournament.ended_at && Date.now() > resultBaseMs + resultDeadlineHours * 3600_000 && (
+                <small className="muted-note">Result submission window ({resultDeadlineHours}h) has closed.</small>
+              )}
               <Button size="sm" variant="danger" block onClick={() => setCancelOpen(true)} disabled={['completed', 'cancelled'].includes(tournament.status)}>
                 <XCircle size={15} /> Cancel & refund
               </Button>
@@ -876,14 +957,14 @@ export function TournamentDetail() {
                   <Flag size={15} /> Report unfair play
                 </Button>
               )}
-              <small className="oc-hint">If start is not pressed within 5 minutes of start time, match auto-cancels and refunds players.</small>
+              <small className="oc-hint">If start is not pressed within {startGraceMin} minute{startGraceMin === 1 ? '' : 's'} of start time, the match auto-cancels and refunds players. Results must be submitted within {resultDeadlineHours} hour{resultDeadlineHours === 1 ? '' : 's'} of match start.</small>
             </section>
           )}
 
-          {(adminOn || checkerOn) && !isOwner && ['awaiting_verification', 'disputed'].includes(tournament.status) && (
-            <Link to={adminOn ? '/admin/tournaments' : `/checker/review/${tournament.id}`} className="card checker-link">
+          {(adminOn || checkerOn) && !isOwner && (adminOn || !adminOnlyVerify) && ['awaiting_verification', 'disputed'].includes(tournament.status) && (
+            <Link to={adminOn ? `/admin/tournaments?focus=${tournament.id}` : `/checker/review/${tournament.id}`} className="card checker-link">
               <span><ShieldCheck size={22} /></span>
-              <div><b>Waiting for verification</b><small>Review proof as an independent checker</small></div>
+              <div><b>Waiting for verification</b><small>{adminOnlyVerify && adminOn ? 'Review proof as admin (admin-only verification)' : 'Review proof as an independent checker'}</small></div>
               <ExternalLink size={16} />
             </Link>
           )}
@@ -893,17 +974,17 @@ export function TournamentDetail() {
               <span className="winner-crown"><Trophy size={22} /></span>
               <small>Winner</small>
               <b>@{tournament.winner.username}</b>
-              <strong>{formatINR(tournament.payout_total ? (tournament.payout_total * winnerShare) / 100 : 0)}</strong>
-              <span className="muted-note">Prize held 24h before withdrawal</span>
+              <strong>{formatINR(tournament.payout_total ? (tournament.payout_total * winnerShare) / 100 : winnerAmount)}</strong>
+              <span className="muted-note">{prizeHoldHours > 0 ? `Prize held ${prizeHoldHours}h before withdrawal` : 'Prize credited immediately'}</span>
             </section>
           )}
 
-          {canReportUnfair && !isOwner && (checkerOn || adminOn) && (
+          {canReportUnfair && !isOwner && (adminOn || checkerCanReport) && (
             <section className="card support-card">
               <LifeBuoyIcon />
               <div>
                 <b>Report unfair play</b>
-                <small>Ban a cheating player (within 10 hours of match end).</small>
+                <small>Ban a cheating player (within {reportWindowHours} hour{reportWindowHours === 1 ? '' : 's'} of match end).</small>
               </div>
               <Button size="sm" variant="danger" onClick={() => { setReportPlayer(''); setReportReason(''); setReportPenalise(false); setReportOpen(true) }}>Report</Button>
             </section>
@@ -957,7 +1038,7 @@ export function TournamentDetail() {
         open={credForm}
         onClose={() => setCredForm(false)}
         title="Room ID & password"
-        sub="Add before start time. Players will get these details before start (as set by admin)." 
+        sub={`Players will see room details ${revealMin} minute${revealMin === 1 ? '' : 's'} before start. You can edit until ${roomGraceMin} minute${roomGraceMin === 1 ? '' : 's'} after start.`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setCredForm(false)}>Cancel</Button>
@@ -1020,7 +1101,7 @@ export function TournamentDetail() {
         open={resultOpen}
         onClose={() => setResultOpen(false)}
         title="Submit winner & proof"
-        sub="A scam checker will verify this. The 6-hour window is strict."
+        sub={`${adminOnlyVerify ? 'An admin will verify this.' : 'A scam checker will verify this.'} Submit within ${resultDeadlineHours} hour${resultDeadlineHours === 1 ? '' : 's'} of match start (by ${formatDateTime(resultDeadlineAt)}).`}
         size="lg"
         footer={
           <>
@@ -1060,10 +1141,14 @@ export function TournamentDetail() {
               <span>{proofFile ? proofFile.name : 'Tap to upload screenshot'}</span>
             </label>
           </Field>
-          <Field label="Note for checker (optional)">
-            <Textarea value={resultNote} onChange={(e) => setResultNote(e.target.value)} rows={3} placeholder="Anything the checker should know" maxLength={2000} />
+          <Field label={adminOnlyVerify ? 'Note for admin (optional)' : 'Note for checker (optional)'}>
+            <Textarea value={resultNote} onChange={(e) => setResultNote(e.target.value)} rows={3} placeholder={adminOnlyVerify ? 'Anything the admin should know' : 'Anything the checker should know'} maxLength={2000} />
           </Field>
-          <Alert tone="warn">Fake screenshots, another match's recording or collusion leads to a strike and possible ban. Admin can audit this submission.</Alert>
+          <Alert tone="warn">
+            {isUserTournament
+              ? 'Fake screenshots, another match\'s recording or collusion can lead to a ban and forfeiture. User-created tournaments do not add organiser strikes. Admin can audit this submission.'
+              : 'Fake screenshots, another match\'s recording or collusion leads to a strike and possible ban. Admin can audit this submission.'}
+          </Alert>
         </form>
       </Modal>
 
@@ -1080,7 +1165,9 @@ export function TournamentDetail() {
       >
         <div className="form">
           <Alert tone="danger" title="This cannot be undone">
-            Every joined player is refunded automatically. You receive an organiser strike and lose 10 points.
+            {isUserTournament
+              ? 'Every joined player is refunded automatically. User-created tournaments do not add organiser strikes or deduct points.'
+              : 'Every joined player is refunded automatically. You receive an organiser strike and lose 10 points.'}
           </Alert>
           <Field label="Reason">
             <Textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} placeholder="e.g. not enough players, room issue" maxLength={500} />
@@ -1112,9 +1199,9 @@ export function TournamentDetail() {
           <Field label="Reason">
             <Textarea value={reportReason} onChange={(e) => setReportReason(e.target.value)} rows={3} placeholder="Describe the unfair play/hacking" maxLength={500} />
           </Field>
-          {(isOwner || adminOn) && (
+          {adminOn && !isUserTournament && (
             <label style={{display:'flex', gap:8, alignItems:'center', fontSize:13}}>
-              <input type="checkbox" checked={reportPenalise} onChange={e=>setReportPenalise(e.target.checked)} /> Also penalise organiser (add strike)
+              <input type="checkbox" checked={reportPenalise} onChange={e=>setReportPenalise(e.target.checked)} /> Also add a strike to the organiser
             </label>
           )}
           <Alert tone="warn">This action bans the selected player permanently and may refund other players.</Alert>

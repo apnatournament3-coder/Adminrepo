@@ -33,6 +33,10 @@ export function Dashboard() {
   const [codeInput, setCodeInput] = useState('')
   const [codeBusy, setCodeBusy] = useState(false)
 
+  const canCreateUserTournament = Boolean(
+    profile && !profile.can_organise && (profile.can_create_user_tournaments || settings?.enable_user_tournament_create),
+  )
+  const canCreateTournament = Boolean(profile?.can_organise || canCreateUserTournament)
   const joinByCode = async () => {
     const code = codeInput.trim()
     if (!code) return
@@ -48,8 +52,7 @@ export function Dashboard() {
   }
 
   useEffect(() => {
-    if (!settings?.enable_user_tournament_create) return
-    if (profile?.can_organise) return
+    if (!canCreateUserTournament) return
     if (settings?.promo_show_always) {
       setShowPromo(true)
       return
@@ -57,14 +60,14 @@ export function Dashboard() {
     const key = 'hideCreatePromoSession'
     if (sessionStorage.getItem(key)) return
     setShowPromo(true)
-  }, [settings?.enable_user_tournament_create, settings?.promo_show_always, profile?.can_organise])
+  }, [canCreateUserTournament, settings?.promo_show_always])
 
   const { data, loading, error, reload } = useAsync(async () => {
     if (!profile) return null
     const [tournaments, entries, txs, games] = await Promise.all([
       getTournaments({ status: ['upcoming', 'full', 'live'], limit: 16 }),
-      getMyEntries(),
-      getMyTransactions(40),
+      getMyEntries(profile.id),
+      getMyTransactions(profile.id, 40),
       getGames(),
     ])
     return { tournaments, entries, txs, games }
@@ -190,7 +193,12 @@ export function Dashboard() {
               <span><CalendarClock size={14} /> {formatDateTime(nextEntry.tournament.start_time)}</span>
             </div>
             <div className="next-note">
-              Room ID & password unlock shortly before start (as set by admin).
+              Room ID &amp; password unlock {nextEntry.tournament.is_user_created
+                ? (settings?.user_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
+                : (settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)}{' '}
+              minute{((nextEntry.tournament.is_user_created
+                ? (settings?.user_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)
+                : (settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5)) === 1) ? '' : 's'} before start.
             </div>
           </div>
           <div className="next-match-cta">
@@ -218,7 +226,7 @@ export function Dashboard() {
           <b>History</b>
           <small>Every rupee movement</small>
         </Link>
-        {(profile?.can_organise || settings?.enable_user_tournament_create) && (
+        {canCreateTournament && (
           <Link to="/app/create-tournament" className="quick-tile">
             <span className="quick-icon green"><Trophy size={19} /></span>
             <b>Create tournament</b>

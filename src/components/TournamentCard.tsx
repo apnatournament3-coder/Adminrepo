@@ -23,7 +23,11 @@ export function TournamentCard({
   joined?: boolean
 }) {
   const tone = gameTone(tournament.game)
-  const winnerShare = settings?.winner_share ?? 40
+  const winnerShare = tournament.split_winner_pct != null
+    ? Number(tournament.split_winner_pct)
+    : tournament.is_user_created
+      ? Math.max(50, Math.min(100, settings?.user_tournament_winner_share ?? 50))
+      : (settings?.winner_share ?? 40)
   const pool = tournament.entry_fee * tournament.joined_count
   const winnerPrize = Math.floor((pool * winnerShare) / 100)
   const started = new Date(tournament.start_time).getTime() <= Date.now()

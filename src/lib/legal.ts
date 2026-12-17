@@ -34,7 +34,7 @@ You may update your profile, change your password, disable organiser/checker too
 You must be 18 or older to add money or withdraw. One account per person. Boosting, account sharing, teaming, fake proof, modified apps and abusing room credentials can lead to warnings, point deductions, suspension or a permanent ban.
 
 9. Refunds
-If a tournament is cancelled by the organiser, admin or the automatic 6-hour safety rule, entry fees are returned automatically to the wallet. Withdrawal requests are reviewed manually.
+If a tournament is cancelled by the organiser, admin or the automatic result deadline set by the platform, entry fees are returned automatically to the wallet. Withdrawal requests are reviewed manually.
 
 10. Contact
 Use in-app Support or email apnatournament3@gmail.com. Grievance requests are acknowledged within 48 hours.
@@ -49,11 +49,11 @@ Last updated: 15 December 2026
 2. One account per person. Your username, phone and email must be accurate and unique.
 3. Entry fees are deducted from your wallet when you join. Slots are assigned randomly.
 4. Room ID and password unlock shortly before the scheduled start (as set by the platform). Sharing them with non-participants is prohibited.
-5. The organiser must submit the winner and full-match recording within the allowed time after start (as set by the platform). A scam checker (not the organiser) verifies the proof. If proof is not submitted/approved in time, the match may be cancelled and entry fees refunded as per rules.
+5. The organiser must submit the winner and full-match recording within the allowed time after start (as set by the platform). A scam checker (not the organiser) or an admin verifies the proof; private tournaments and admin-only user-created tournaments are verified by admin only. If proof is not submitted/approved in time, the match may be cancelled and entry fees refunded as per rules.
 6. Prize split is calculated by the platform from the actual collected pool: winner, organiser, checker and platform shares are shown before you join. A partially filled tournament is split using the same percentages.
-7. Winner prizes are held for 24 hours before withdrawal. All withdrawals are paid manually after review to the UPI ID provided.
+7. Winner prizes are held for the platform-configured hold period before withdrawal (or credited immediately when no hold is configured). All withdrawals are paid manually after review to the UPI ID provided.
 8. Abuse, fake UTRs, duplicate accounts, collusion, hacking, account sharing or fake proof can lead to balance holds, bans and forfeiture. Admin decisions on cheating are final after review.
-9. Organisers receive a strike for cancellations or rejected proof. Three strikes suspend organiser tools.
+9. Organiser-created tournaments receive a strike for cancellations, missed start windows, rejected proof, or when an admin adds a strike after reviewing an unfair-play report. User-created tournaments do not add organiser strikes. Three strikes suspend organiser tools.
 10. The platform may enter maintenance mode. Affected tournaments are cancelled and entry fees refunded automatically.
 11. Disputes are reviewed using the uploaded proof and audit trail. Attempting to fake a screenshot, submit another match's recording or collude with a checker is grounds for a permanent ban and forfeiture of the disputed amount.
 12. Payments are manual. We are not responsible for delays caused by incorrect UPI details supplied by you.

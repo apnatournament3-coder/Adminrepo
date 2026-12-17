@@ -383,13 +383,12 @@ export function AdminUsers() {
                     icon={Check}
                     loading={busy === 'adjust'}
                     disabled={isSelf}
-                    onClick={() =>
-                      run(
-                        'adjust',
-                        () => adminAdjustBalance(user.id, Number(adjustAmount), adjustNote.trim()),
-                        'Balance adjusted and logged.',
-                      )
-                    }
+                    onClick={() => {
+                      const amount = Number(adjustAmount)
+                      if (!Number.isFinite(amount) || amount === 0) return toast('Enter a non-zero amount.', 'error')
+                      if (adjustNote.trim().length < 3) return toast('Give a clear reason (at least 3 characters).', 'error')
+                      void run('adjust', () => adminAdjustBalance(user.id, amount, adjustNote.trim()), 'Balance adjusted and logged.')
+                    }}
                   >
                     Apply adjustment
                   </Button>
@@ -409,13 +408,12 @@ export function AdminUsers() {
                     size="sm"
                     loading={busy === 'points'}
                     disabled={isSelf}
-                    onClick={() =>
-                      run(
-                        'points',
-                        () => adminAdjustPoints(user.id, Number(pointsDelta), pointsReason.trim()),
-                        'Points adjusted.',
-                      )
-                    }
+                    onClick={() => {
+                      const delta = Number(pointsDelta)
+                      if (!Number.isInteger(delta) || delta === 0) return toast('Enter a non-zero whole number of points.', 'error')
+                      if (pointsReason.trim().length < 3) return toast('Give a clear reason (at least 3 characters).', 'error')
+                      void run('points', () => adminAdjustPoints(user.id, delta, pointsReason.trim()), 'Points adjusted.')
+                    }}
                   >
                     Apply points change
                   </Button>
@@ -435,13 +433,13 @@ export function AdminUsers() {
                     size="sm"
                     loading={busy === 'strikes'}
                     disabled={isSelf}
-                    onClick={() =>
-                      run(
-                        'strikes',
-                        () => adminAdjustStrikes(user.id, Number(strikeDelta), strikeReason.trim()),
-                        'Strikes updated.',
-                      )
-                    }
+                    onClick={() => {
+                      const delta = Number(strikeDelta)
+                      if (!Number.isInteger(delta) || delta === 0 || delta < -10 || delta > 10) {
+                        return toast('Enter a strike change between -10 and +10 (not zero).', 'error')
+                      }
+                      void run('strikes', () => adminAdjustStrikes(user.id, delta, strikeReason.trim()), 'Strikes updated.')
+                    }}
                   >
                     Apply strikes change
                   </Button>
@@ -451,6 +449,11 @@ export function AdminUsers() {
               <div className="detail-section">
                 <h4><Ban size={15} /> Restriction</h4>
                 <div className="form">
+                  {isBanned(user.banned_until, user.is_banned) && (
+                    <Alert tone="warn" title="Currently restricted">
+                      {user.ban_reason || 'No reason recorded.'} · {banLabel(user.banned_until)}. Choose “Lift existing ban” to restore access.
+                    </Alert>
+                  )}
                   <Field label="Duration">
                     <Select value={banDuration} onChange={(e) => setBanDuration(e.target.value as typeof banDuration)}>
                       <option value="24h">24 hours</option>
@@ -472,13 +475,16 @@ export function AdminUsers() {
                     icon={banDuration === 'lift' ? Check : Ban}
                     loading={busy === 'ban'}
                     disabled={isSelf}
-                    onClick={() =>
-                      run(
+                    onClick={() => {
+                      if (banDuration !== 'lift' && banReason.trim().length < 3) {
+                        return toast('Give a clear ban reason (at least 3 characters).', 'error')
+                      }
+                      void run(
                         'ban',
                         () => adminBanUser(user.id, banDuration, banDuration === 'lift' ? 'lift' : banReason.trim()),
                         banDuration === 'lift' ? 'Restriction lifted.' : 'User restricted and notified.',
                       )
-                    }
+                    }}
                   >
                     {banDuration === 'lift' ? 'Lift ban' : 'Apply ban'}
                   </Button>

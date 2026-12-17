@@ -30,28 +30,32 @@ const categories = [
   { value: 'other', label: 'Something else' },
 ]
 
-const faqs = [
-  {
-    q: 'How do I add money?',
-    a: 'Open Wallet → Add money, pay the exact amount to the admin UPI, then submit the UTR and screenshot. Admin verifies it manually before your balance is credited.',
-  },
-  {
-    q: 'When do I get the room ID?',
-    a: 'Room ID and password unlock automatically shortly before the start time (as set by the platform). You must have joined the tournament to see them.',
-  },
-  {
-    q: 'My match was cancelled. Where is my refund?',
-    a: 'Cancelled matches are refunded automatically to your wallet. If a result is not submitted/approved in time (as set by the platform), the match may be cancelled and refunds issued as per rules.',
-  },
-  {
-    q: 'Why is my prize locked?',
-    a: 'Winner prizes stay locked for 24 hours so admins and checkers can audit proof. The amount unlocks automatically after that.',
-  },
-  {
-    q: 'I forgot my password.',
-    a: 'Use the Forgot password page. You need the exact username, registered mobile and email. All three must match the account.',
-  },
-]
+function buildFaqs(holdHours: number) {
+  return [
+    {
+      q: 'How do I add money?',
+      a: 'Open Wallet → Add money, pay the exact amount to the admin UPI, then submit the UTR and screenshot. Admin verifies it manually before your balance is credited.',
+    },
+    {
+      q: 'When do I get the room ID?',
+      a: 'Room ID and password unlock automatically shortly before the start time (as set by the platform — different timings may apply to organiser and user-created matches). You must have joined the tournament to see them.',
+    },
+    {
+      q: 'My match was cancelled. Where is my refund?',
+      a: 'Cancelled matches are refunded automatically to your wallet. If a result is not submitted/approved within the result deadline set by the platform, the match may be cancelled and refunds issued as per rules.',
+    },
+    {
+      q: 'Why is my prize locked?',
+      a: holdHours > 0
+        ? `Winner prizes stay locked for ${holdHours} hour${holdHours === 1 ? '' : 's'} so admins and checkers can audit proof. The amount unlocks automatically after that.`
+        : 'Winner prizes are credited immediately. Admins can still audit proof and reverse fraudulent payouts.',
+    },
+    {
+      q: 'I forgot my password.',
+      a: 'Use the Forgot password page. You need the exact username, registered mobile and email. All three must match the account.',
+    },
+  ]
+}
 
 const statusTone: Record<ComplaintStatus, 'warn' | 'info' | 'success' | 'muted'> = {
   open: 'warn',
@@ -62,6 +66,7 @@ const statusTone: Record<ComplaintStatus, 'warn' | 'info' | 'success' | 'muted'>
 
 export function SupportPage() {
   const { profile, settings } = useAuth()
+  const faqs = buildFaqs(settings?.prize_hold_hours ?? 24)
   const { toast, success } = useToast()
   const [category, setCategory] = useState('payment')
   const [against, setAgainst] = useState('')
@@ -72,7 +77,7 @@ export function SupportPage() {
   const [error, setError] = useState('')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
-  const { data, loading, reload } = useAsync(async () => (profile ? getMyComplaints() : []), [profile?.id])
+  const { data, loading, reload } = useAsync(async () => (profile ? getMyComplaints(profile.id) : []), [profile?.id])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()

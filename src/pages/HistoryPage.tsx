@@ -10,11 +10,12 @@ import { formatDate, formatINR } from '../lib/utils'
 type Filter = 'all' | 'in' | 'out' | 'locked'
 
 export function HistoryPage() {
-  const { profile } = useAuth()
+  const { profile, settings } = useAuth()
+  const holdHours = settings?.prize_hold_hours ?? 24
   const [filter, setFilter] = useState<Filter>('all')
   const { data, loading, error } = useAsync(async () => {
     if (!profile) return []
-    return getMyTransactions(200)
+    return getMyTransactions(profile.id, 200)
   }, [profile?.id])
 
   const rows = data ?? []
@@ -85,7 +86,7 @@ export function HistoryPage() {
       )}
 
       <div className="content-hint">
-        <Lock size={14} /> Locked amounts are winner prizes inside the 24-hour safety hold. They unlock automatically.
+        <Lock size={14} /> {holdHours === 0 ? 'No prize hold is active. Locked rows appear only for temporary admin holds.' : `Locked amounts are winner prizes inside the ${holdHours}-hour safety hold. They unlock automatically.`}
       </div>
     </div>
   )

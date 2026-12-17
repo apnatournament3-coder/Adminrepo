@@ -142,6 +142,8 @@ export const txnMeta: Record<TxnKind, { label: string; sign: '+' | '-' | '±'; i
   admin_adjust: { label: 'Admin adjustment', sign: '±', icon: 'adjust' },
   bonus: { label: 'Bonus', sign: '+', icon: 'gift' },
   penalty: { label: 'Penalty', sign: '-', icon: 'alert' },
+  tournament_create_fee: { label: 'Tournament creation fee', sign: '-', icon: 'fee' },
+  tournament_promotion: { label: 'Tournament boost', sign: '-', icon: 'promo' },
 }
 
 export const gameTheme: Record<string, string> = {

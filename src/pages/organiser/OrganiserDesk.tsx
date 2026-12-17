@@ -23,11 +23,14 @@ import { formatDateTime, formatINR } from '../../lib/utils'
 
 export function OrganiserDesk() {
   const { profile, wallet, settings } = useAuth()
+  const resultHours = settings?.org_result_deadline_hours ?? settings?.result_deadline_hours ?? 6
+  const revealMin = settings?.org_room_reveal_minutes ?? settings?.room_reveal_minutes_before_start ?? 5
+  const startGraceMin = settings?.org_start_grace_minutes ?? 5
   const { data, loading, error } = useAsync(async () => {
     if (!profile) return null
     const [tournaments, txns] = await Promise.all([
       getTournaments({ organiserId: profile.id, limit: 100 }),
-      getMyTransactions(120),
+      getMyTransactions(profile.id, 120),
     ])
     return { tournaments, txns }
   }, [profile?.id])
@@ -66,11 +69,11 @@ export function OrganiserDesk() {
       {error && <Alert tone="danger" title="Could not load organiser data">{error}</Alert>}
       {profile && profile.strikes > 0 && (
         <Alert tone="warn" title={`${profile.strikes} organiser strike${profile.strikes > 1 ? 's' : ''}`}>
-          A strike is added for cancelling or having proof rejected. Three strikes remove organiser access and deduct 30 points.
+          A strike is added for cancelling, missing the start window or having proof rejected. Three strikes remove organiser access and deduct 30 points.
         </Alert>
       )}
       <Alert tone="info" title="Result deadline is automatic">
-        Submit and get results approved before the deadline (set by admin). If missed, the match may be cancelled and entry fees refunded automatically.
+        Submit the winner and full recording within {resultHours} hour{resultHours === 1 ? '' : 's'} of match start (set by admin). If missed, the match may be cancelled and entry fees refunded automatically.
       </Alert>
 
       <div className="stat-grid">
@@ -129,7 +132,7 @@ export function OrganiserDesk() {
                           ? `Result rejected — ${t.rejection_reason ?? 'see details'}`
                           : t.result_submitted_at
                             ? `Submitted ${formatDateTime(t.result_submitted_at)} · waiting for checker`
-                            : 'Submit winner + full recording before the 6-hour limit'}
+                            : `Submit winner + full recording before the ${resultHours}-hour limit`}
                       </small>
                     </div>
                     <ArrowRight size={16} />
@@ -145,9 +148,9 @@ export function OrganiserDesk() {
             <div className="card-head"><h2><Clock size={17} /> What to do and when</h2></div>
             <div className="organiser-steps">
               <div><span>1</span><b>After creating the match</b><small>Players can join as soon as the tournament is published.</small></div>
-              <div><span>2</span><b>Before start (set by admin)</b><small>Add the room ID and password. Players will see them at the right time.</small></div>
-              <div><span>3</span><b>When the match starts</b><small>Start the match on time. Do not delay.</small></div>
-              <div><span>4</span><b>After the match ends</b><small>Submit the winner, winner screenshot, and full recording before deadline (set by admin).</small></div>
+              <div><span>2</span><b>Before start</b><small>Add the room ID and password. Players will see them {revealMin} minute{revealMin === 1 ? '' : 's'} before start (set by admin).</small></div>
+              <div><span>3</span><b>When the match starts</b><small>Start the match within {startGraceMin} minute{startGraceMin === 1 ? '' : 's'} of start time. Late start auto-cancels and refunds.</small></div>
+              <div><span>4</span><b>After the match ends</b><small>Submit the winner, winner screenshot, and full recording within {resultHours} hour{resultHours === 1 ? '' : 's'} of match start.</small></div>
               <div><span>5</span><b>Checker verification</b><small>An independent checker will review the proof. Prize money settles automatically after approval.</small></div>
             </div>
           </section>
@@ -168,8 +171,8 @@ export function OrganiserDesk() {
           <section className="card">
             <div className="card-head"><h2><CalendarClock size={17} /> Important rules</h2></div>
             <ul className="side-list">
-              <li><span>Minimum start time</span><b>Set by admin</b></li>
-              <li><span>Result deadline</span><b>Set by admin</b></li>
+              <li><span>Minimum start lead</span><b>{settings?.org_min_start_lead_minutes ?? 10} min</b></li>
+              <li><span>Result deadline</span><b>{resultHours} h</b></li>
               <li><span>Wrong proof / cancellation</span><b>Strike added</b></li>
               <li><span>3 strikes</span><b>Organiser access removed</b></li>
             </ul>

@@ -18,13 +18,14 @@ export function Tournaments() {
   const [search, setSearch] = useState('')
 
   const { data, loading, error } = useAsync(async () => {
+    if (!profile) return { tournaments: [], games: [], entries: [] }
     const [tournaments, games, entries] = await Promise.all([
       getTournaments({ limit: 100 }),
       getGames(),
-      getMyEntries(),
+      getMyEntries(profile.id),
     ])
     return { tournaments, games, entries }
-  }, [])
+  }, [profile?.id])
 
   const joinedIds = useMemo(
     () => new Set((data?.entries ?? []).map((e) => e.participant.tournament_id)),
