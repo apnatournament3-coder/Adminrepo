@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, Component, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
@@ -35,6 +35,25 @@ async function setupNative() {
 }
 
 void setupNative()
+
+class ErrorBoundary extends Component<{children: ReactNode}, {error: any}> {
+  constructor(props:any){ super(props); this.state={error:null}; }
+  static getDerivedStateFromError(error:any){ return {error}; }
+  componentDidCatch(error:any, info:any){ console.error('App crash', error, info); }
+  render(){
+    if(this.state.error){
+      return (
+        <div style={{minHeight:'100vh',background:'#0b0f17',color:'#fff',padding:24,fontFamily:'sans-serif'}}>
+          <h2 style={{marginBottom:12}}>Something went wrong</h2>
+          <p style={{opacity:.8,marginBottom:16}}>Please go back and try again.</p>
+          <button onClick={()=>{ this.setState({error:null}); window.history.back(); }} style={{padding:'10px 14px',borderRadius:10,border:0,background:'#7c5cff',color:'#fff',fontWeight:700}}>Go back</button>
+          <pre style={{marginTop:16,whiteSpace:'pre-wrap',fontSize:12,opacity:.7}}>{String(this.state.error?.message||this.state.error)}</pre>
+        </div>
+      );
+    }
+    return this.props.children as any;
+  }
+}
 initSoundSystem()
 
 // Report real network failures / recoveries so the offline overlay can react even
@@ -63,6 +82,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && window.location.prot
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
