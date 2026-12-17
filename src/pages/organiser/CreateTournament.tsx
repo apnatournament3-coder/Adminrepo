@@ -69,9 +69,9 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const pool = slotsNum * feeNum
   const isPaidCreator = !profile?.can_organise && settings?.enable_user_tournament_create
   const wShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitW) || 0) : (isPaidCreator ? Math.max(50, settings?.winner_share ?? 50) : (settings?.winner_share ?? 40))
-  const oShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitO) || 0) : (isPaidCreator ? 0 : (settings?.organiser_share ?? 20))
-  const cShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitC) || 0) : (isPaidCreator ? 0 : (settings?.checker_share ?? 20))
-  const aShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitA) || 0) : (isPaidCreator ? (100 - wShare) : (settings?.admin_share ?? 20))
+  const oShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitO) || 0) : (settings?.organiser_share ?? 20)
+  const cShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitC) || 0) : (settings?.checker_share ?? 20)
+  const aShare = (profile?.can_set_custom_splits && useCustomSplits && !isPaidCreator) ? (Number(splitA) || 0) : (settings?.admin_share ?? 20)
   const startDate = start ? new Date(start) : null
   const tooSoon = !startDate || startDate.getTime() < Date.now() + 9.5 * 60_000
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
@@ -322,9 +322,11 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
               {isPaidCreator ? (
                 <>
                   <div className="split-preview-row winner"><span><Trophy size={14} /> Winner receives</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker receives</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><Sparkles size={14} /> Platform receives</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
                   <div className="split-preview-row"><span><Wallet size={14} /> You receive</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
                   <div className="breakdown-note">
-                    <Info size={13} /> Amounts are from the collected pool (based on filled slots). You paid the creation fee in advance (non-refundable).
+                    <Info size={13} /> Amounts are from the collected pool (based on filled slots). Creation fee paid in advance is non-refundable.
                   </div>
                 </>
               ) : (
