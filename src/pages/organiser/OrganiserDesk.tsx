@@ -69,9 +69,8 @@ export function OrganiserDesk() {
           A strike is added for cancelling or having proof rejected. Three strikes remove organiser access and deduct 30 points.
         </Alert>
       )}
-      <Alert tone="info" title="The 6-hour rule is automatic">
-        Results must be submitted and approved within 6 hours of the start time. If not, the match is cancelled and all
-        entry fees are refunded automatically — even if you forgot.
+      <Alert tone="info" title="Result deadline is automatic">
+        Submit and get results approved before the deadline (set by admin). If missed, the match may be cancelled and entry fees refunded automatically.
       </Alert>
 
       <div className="stat-grid">
@@ -107,7 +106,7 @@ export function OrganiserDesk() {
               <Empty
                 icon={Trophy}
                 title="No tournaments yet"
-                text="Create your first tournament. Choose a game, slots, entry fee and start time at least 10 minutes ahead."
+                text="Create your first tournament. Choose a game, slots, entry fee and start time as per admin rules."
                 action={<Link to="/organiser/create" className="btn btn-primary">Create tournament</Link>}
               />
             )}
@@ -146,9 +145,9 @@ export function OrganiserDesk() {
             <div className="card-head"><h2><Clock size={17} /> What to do and when</h2></div>
             <div className="organiser-steps">
               <div><span>1</span><b>After creating the match</b><small>Players can join as soon as the tournament is published.</small></div>
-              <div><span>2</span><b>5 minutes before start</b><small>Add the room ID and password. Players will see them at the right time.</small></div>
+              <div><span>2</span><b>Before start (set by admin)</b><small>Add the room ID and password. Players will see them at the right time.</small></div>
               <div><span>3</span><b>When the match starts</b><small>Start the match on time. Do not delay.</small></div>
-              <div><span>4</span><b>After the match ends</b><small>Submit the winner, winner screenshot, and full recording within 6 hours.</small></div>
+              <div><span>4</span><b>After the match ends</b><small>Submit the winner, winner screenshot, and full recording before deadline (set by admin).</small></div>
               <div><span>5</span><b>Checker verification</b><small>An independent checker will review the proof. Prize money settles automatically after approval.</small></div>
             </div>
           </section>
@@ -169,8 +168,8 @@ export function OrganiserDesk() {
           <section className="card">
             <div className="card-head"><h2><CalendarClock size={17} /> Important rules</h2></div>
             <ul className="side-list">
-              <li><span>Minimum start time</span><b>10 minutes</b></li>
-              <li><span>Result deadline</span><b>6 hours</b></li>
+              <li><span>Minimum start time</span><b>Set by admin</b></li>
+              <li><span>Result deadline</span><b>Set by admin</b></li>
               <li><span>Wrong proof / cancellation</span><b>Strike added</b></li>
               <li><span>3 strikes</span><b>Organiser access removed</b></li>
             </ul>

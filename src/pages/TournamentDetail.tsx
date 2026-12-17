@@ -282,7 +282,7 @@ export function TournamentDetail() {
     setCredBusy(true)
     try {
       await submitCredentials(tournament.id, roomId.trim(), roomPass.trim())
-      success('Room details saved. Players can see them 5 minutes before start.')
+      success('Room details saved. Players will see them before start (as set by admin).')
       setCredForm(false)
       await reload()
       setRevealTick((v) => v + 1)
@@ -535,7 +535,7 @@ export function TournamentDetail() {
             </div>
             <div className="rule-chips">
               <span><ShieldCheck size={13} /> Independent checker approval</span>
-              <span><Clock size={13} /> Result within 6 hours</span>
+              <span><Clock size={13} /> Result before deadline</span>
               <span><Wallet size={13} /> Auto refund on cancel</span>
             </div>
           </section>
@@ -673,13 +673,13 @@ export function TournamentDetail() {
                 <span /><div><b>Joining open</b><small>{tournament.joined_count} of {tournament.total_slots} slots filled</small></div>
               </div>
               <div className={cn('tl-item', started && 'done')}>
-                <span /><div><b>Room details unlock</b><small>5 minutes before start</small></div>
+                <span /><div><b>Room details unlock</b><small>Before start (admin setting)</small></div>
               </div>
               <div className={cn('tl-item', started && 'done')}>
                 <span /><div><b>Match starts</b><small>{formatDateTime(tournament.start_time)}</small></div>
               </div>
               <div className={cn('tl-item', tournament.result_submitted_at && 'done')}>
-                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : 'Within 6 hours of start'}</small></div>
+                <span /><div><b>Winner proof submitted</b><small>{tournament.result_submitted_at ? formatDateTime(tournament.result_submitted_at) : 'Before deadline (admin setting)'}</small></div>
               </div>
               <div className={cn('tl-item', tournament.verified_at && 'done')}>
                 <span /><div><b>Checker approved</b><small>{tournament.verified_at ? formatDateTime(tournament.verified_at) : 'Independent verification'}</small></div>
@@ -780,7 +780,7 @@ export function TournamentDetail() {
               ) : (
                 <div className="room-locked">
                   <span><Lock size={22} /></span>
-                  <b>Unlocks 5 minutes before start</b>
+                  <b>Unlocks before start</b>
                   <Countdown target={revealAt} className="big-countdown" />
                   <small>{formatDateTime(revealAt)}</small>
                   {isOwner && canEditCreds && (
@@ -957,7 +957,7 @@ export function TournamentDetail() {
         open={credForm}
         onClose={() => setCredForm(false)}
         title="Room ID & password"
-        sub="Add before start time. Players will get these details 5 minutes before start." 
+        sub="Add before start time. Players will get these details before start (as set by admin)." 
         footer={
           <>
             <Button variant="ghost" onClick={() => setCredForm(false)}>Cancel</Button>
