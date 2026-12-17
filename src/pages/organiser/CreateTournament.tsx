@@ -76,7 +76,8 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const cShare = isPaidCreator ? 0 : (canUseCustom ? (Number(splitC) || 0) : (settings?.checker_share ?? 20))
   const aShare = isPaidCreator ? 0 : (canUseCustom ? (Number(splitA) || 0) : (settings?.admin_share ?? 20))
   const startDate = start ? new Date(start) : null
-  const tooSoon = !startDate || startDate.getTime() < Date.now() + 9.5 * 60_000
+  const minLeadMin = profile?.can_organise ? (settings?.org_min_start_lead_minutes ?? 10) : (settings?.user_min_start_lead_minutes ?? 10)
+  const tooSoon = !startDate || startDate.getTime() < Date.now() + (minLeadMin - 0.5) * 60_000
   const tooFar = Boolean(startDate && startDate.getTime() > Date.now() + 30 * 86400_000)
 
 
@@ -91,7 +92,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
     if (!teamType) return fail('Choose a team type.')
     if (slotsNum < 2) return fail('There must be at least 2 slots.')
     if (feeNum < 0) return fail('Entry fee cannot be negative.')
-    if (!startDate || tooSoon) return fail('Start time must be at least 10 minutes from now.')
+    if (!startDate || tooSoon) return fail(`Start time must be at least ${minLeadMin} minutes from now.`)
     if (tooFar) return fail('Start time must be within 30 days.')
     setBusy(true)
     try {
@@ -229,11 +230,11 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
                   <Input type="number" min={0} max={10000} value={fee} onChange={(e) => setFee(e.target.value)} />
                 </Field>
               </div>
-              <Field label="Start date & time" hint="At least 10 minutes ahead, within 30 days">
+              <Field label="Start date & time" hint={`At least ${minLeadMin} minutes ahead, within 30 days`}>
                 <Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
               </Field>
               {startDate && <div className="muted-note">Selected: {formatDateTime(startDate.toISOString())}</div>}
-              {tooSoon && <span className="field-warn"><AlertTriangle size={13} /> Pick a start time at least 10 minutes from now.</span>}
+              {tooSoon && <span className="field-warn"><AlertTriangle size={13} /> Pick a start time at least {minLeadMin} minutes from now.</span>}
               {profile?.can_set_tournament_password && (
                 <Field label="Tournament join password (optional)" hint="3-40 characters. Share this with players to let them join.">
                   <Input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="e.g. 1234" maxLength={40} />

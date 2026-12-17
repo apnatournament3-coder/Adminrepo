@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
+  Clock,
   Coins,
   Download,
   ImagePlus,
@@ -62,6 +63,12 @@ interface FormState {
   allow_custom_splits_user_tournaments: boolean
   user_tournaments_admin_verify_no_checker: boolean
   user_tournament_winner_share: string
+  org_min_start_lead_minutes: string
+  user_min_start_lead_minutes: string
+  join_close_minutes_before_start: string
+  room_reveal_minutes_before_start: string
+  room_add_grace_minutes_after_start: string
+  result_deadline_hours: string
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -98,6 +105,12 @@ const blank: FormState = {
   allow_custom_splits_user_tournaments: false,
   user_tournaments_admin_verify_no_checker: false,
   user_tournament_winner_share: '50',
+  org_min_start_lead_minutes: '10',
+  user_min_start_lead_minutes: '10',
+  join_close_minutes_before_start: '5',
+  room_reveal_minutes_before_start: '5',
+  room_add_grace_minutes_after_start: '15',
+  result_deadline_hours: '6',
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -149,6 +162,12 @@ export function AdminSettings() {
       allow_custom_splits_user_tournaments: settings.allow_custom_splits_user_tournaments ?? false,
       user_tournaments_admin_verify_no_checker: settings.user_tournaments_admin_verify_no_checker ?? false,
       user_tournament_winner_share: String(settings.user_tournament_winner_share ?? 50),
+      org_min_start_lead_minutes: String(settings.org_min_start_lead_minutes ?? 10),
+      user_min_start_lead_minutes: String(settings.user_min_start_lead_minutes ?? 10),
+      join_close_minutes_before_start: String(settings.join_close_minutes_before_start ?? 5),
+      room_reveal_minutes_before_start: String(settings.room_reveal_minutes_before_start ?? 5),
+      room_add_grace_minutes_after_start: String(settings.room_add_grace_minutes_after_start ?? 15),
+      result_deadline_hours: String(settings.result_deadline_hours ?? 6),
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -197,6 +216,12 @@ export function AdminSettings() {
         allow_custom_splits_user_tournaments: form.allow_custom_splits_user_tournaments,
         user_tournaments_admin_verify_no_checker: form.user_tournaments_admin_verify_no_checker,
         user_tournament_winner_share: Number(form.user_tournament_winner_share || 50),
+        org_min_start_lead_minutes: Number(form.org_min_start_lead_minutes || 10),
+        user_min_start_lead_minutes: Number(form.user_min_start_lead_minutes || 10),
+        join_close_minutes_before_start: Number(form.join_close_minutes_before_start || 5),
+        room_reveal_minutes_before_start: Number(form.room_reveal_minutes_before_start || 5),
+        room_add_grace_minutes_after_start: Number(form.room_add_grace_minutes_after_start || 15),
+        result_deadline_hours: Number(form.result_deadline_hours || 6),
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -457,6 +482,37 @@ export function AdminSettings() {
                   <small>When ON, tournaments created by paid users are verified by admin only; checker share goes to admin. Organiser-created tournaments keep checker flow.</small>
                 </div>
                 <Switch checked={form.user_tournaments_admin_verify_no_checker} onChange={(v) => update('user_tournaments_admin_verify_no_checker', v)} label="Admin verifies user-created tournaments (no checker)" />
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head"><h2><Clock size={17} /> Tournament timings</h2><Badge tone="info">Configurable</Badge></div>
+            <p className="small-copy">These timings apply to tournaments. Update carefully; existing behaviour is the default.</p>
+            <div className="form">
+              <div className="form-two">
+                <Field label="Min start lead (organiser, minutes)" hint="Start must be at least this many minutes from now">
+                  <Input type="number" value={form.org_min_start_lead_minutes} onChange={(e) => update('org_min_start_lead_minutes', e.target.value)} min={1} />
+                </Field>
+                <Field label="Min start lead (user tournaments, minutes)">
+                  <Input type="number" value={form.user_min_start_lead_minutes} onChange={(e) => update('user_min_start_lead_minutes', e.target.value)} min={1} />
+                </Field>
+              </div>
+              <div className="form-two">
+                <Field label="Join closes before start (minutes)">
+                  <Input type="number" value={form.join_close_minutes_before_start} onChange={(e) => update('join_close_minutes_before_start', e.target.value)} min={0} />
+                </Field>
+                <Field label="Room reveal before start (minutes)">
+                  <Input type="number" value={form.room_reveal_minutes_before_start} onChange={(e) => update('room_reveal_minutes_before_start', e.target.value)} min={0} />
+                </Field>
+              </div>
+              <div className="form-two">
+                <Field label="Room add grace after start (minutes)">
+                  <Input type="number" value={form.room_add_grace_minutes_after_start} onChange={(e) => update('room_add_grace_minutes_after_start', e.target.value)} min={0} />
+                </Field>
+                <Field label="Result deadline (hours after start)">
+                  <Input type="number" value={form.result_deadline_hours} onChange={(e) => update('result_deadline_hours', e.target.value)} min={1} />
+                </Field>
               </div>
             </div>
           </section>

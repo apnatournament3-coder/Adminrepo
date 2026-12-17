@@ -274,6 +274,12 @@ export interface AppSettings {
   allow_custom_splits_user_tournaments: boolean
   user_tournaments_admin_verify_no_checker: boolean
   user_tournament_winner_share: number
+  org_min_start_lead_minutes: number
+  user_min_start_lead_minutes: number
+  join_close_minutes_before_start: number
+  room_reveal_minutes_before_start: number
+  room_add_grace_minutes_after_start: number
+  result_deadline_hours: number
   updated_at: string
 }
 
