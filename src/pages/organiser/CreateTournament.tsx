@@ -70,7 +70,7 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
   const isPaidCreator = !profile?.can_organise && settings?.enable_user_tournament_create
   const canUseCustom = Boolean(profile?.can_set_custom_splits && useCustomSplits && (!isPaidCreator || settings?.allow_custom_splits_user_tournaments))
   const wShare = isPaidCreator
-    ? (canUseCustom ? Math.max(50, Number(splitW) || 50) : Math.max(50, settings?.winner_share ?? 50))
+    ? (canUseCustom ? Math.max(50, Number(splitW) || 50) : Math.max(50, settings?.user_tournament_winner_share ?? 50))
     : (canUseCustom ? (Number(splitW) || 0) : (settings?.winner_share ?? 40))
   const oShare = isPaidCreator ? (100 - wShare) : (canUseCustom ? (Number(splitO) || 0) : (settings?.organiser_share ?? 20))
   const cShare = isPaidCreator ? 0 : (canUseCustom ? (Number(splitC) || 0) : (settings?.checker_share ?? 20))

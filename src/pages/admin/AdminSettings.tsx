@@ -61,6 +61,7 @@ interface FormState {
   allow_private_tournaments: boolean
   allow_custom_splits_user_tournaments: boolean
   user_tournaments_admin_verify_no_checker: boolean
+  user_tournament_winner_share: string
   maintenance_message: string
   privacy_policy: string
   terms: string
@@ -96,6 +97,7 @@ const blank: FormState = {
   allow_private_tournaments: true,
   allow_custom_splits_user_tournaments: false,
   user_tournaments_admin_verify_no_checker: false,
+  user_tournament_winner_share: '50',
   maintenance_message: '',
   privacy_policy: privacyPolicy,
   terms,
@@ -146,6 +148,7 @@ export function AdminSettings() {
       allow_private_tournaments: settings.allow_private_tournaments ?? true,
       allow_custom_splits_user_tournaments: settings.allow_custom_splits_user_tournaments ?? false,
       user_tournaments_admin_verify_no_checker: settings.user_tournaments_admin_verify_no_checker ?? false,
+      user_tournament_winner_share: String(settings.user_tournament_winner_share ?? 50),
       maintenance_message: settings.maintenance_message ?? '',
       privacy_policy: settings.privacy_policy || privacyPolicy,
       terms: settings.terms || terms,
@@ -193,6 +196,7 @@ export function AdminSettings() {
         allow_private_tournaments: form.allow_private_tournaments,
         allow_custom_splits_user_tournaments: form.allow_custom_splits_user_tournaments,
         user_tournaments_admin_verify_no_checker: form.user_tournaments_admin_verify_no_checker,
+        user_tournament_winner_share: Number(form.user_tournament_winner_share || 50),
         maintenance_message: form.maintenance_message,
         privacy_policy: form.privacy_policy,
         terms: form.terms,
@@ -414,6 +418,9 @@ export function AdminSettings() {
               </div>
               <Field label="Creation fee (₹)" hint="Charged from user wallet when they create a tournament (0 = free).">
                 <Input type="number" inputMode="decimal" value={form.user_tournament_create_fee} onChange={(e) => update('user_tournament_create_fee', e.target.value)} min={0} />
+              </Field>
+              <Field label="Default winner % for user-created tournaments" hint="Winner gets this % (50–100). Creator gets the rest. You can change per tournament if custom splits are allowed.">
+                <Input type="number" inputMode="numeric" value={form.user_tournament_winner_share} onChange={(e) => update('user_tournament_winner_share', e.target.value)} min={50} max={100} />
               </Field>
               <div className="form-two">
                 <Field label="Promotion fee (₹)" hint="Cost to boost a tournament to top">
