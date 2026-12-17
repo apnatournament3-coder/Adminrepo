@@ -562,12 +562,10 @@ export async function verifyTournament(tournamentId: string, approve: boolean, r
 }
 
 export async function getCheckedTournaments(userId: string): Promise<Tournament[]> {
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
   const { data, error } = await supabase
     .from('tournaments')
     .select('*')
     .eq('verified_by', userId)
-    .gte('verified_at', since)
     .order('verified_at', { ascending: false })
     .limit(50)
   if (error) fail(error)
