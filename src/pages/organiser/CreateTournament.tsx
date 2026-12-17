@@ -322,11 +322,9 @@ export function CreateTournament({ backTo = '/organiser' }: { backTo?: string } 
               {isPaidCreator ? (
                 <>
                   <div className="split-preview-row winner"><span><Trophy size={14} /> Winner receives</span><b>{formatINR(Math.round((pool * wShare) / 100))}</b></div>
-                  <div className="split-preview-row"><span><ShieldCheck size={14} /> Checker receives</span><b>{formatINR(Math.round((pool * cShare) / 100))}</b></div>
-                  <div className="split-preview-row"><span><Sparkles size={14} /> Platform receives</span><b>{formatINR(Math.round((pool * aShare) / 100))}</b></div>
-                  <div className="split-preview-row"><span><Wallet size={14} /> You receive</span><b>{formatINR(pool)} − {formatINR(Math.round((pool * wShare) / 100))} = {formatINR(Math.round((pool * oShare) / 100))}</b></div>
+                  <div className="split-preview-row"><span><Wallet size={14} /> You receive</span><b>{formatINR(Math.round((pool * oShare) / 100))}</b></div>
                   <div className="breakdown-note">
-                    <Info size={13} /> You receive = Collected pool − Winner receives (other shares deducted from pool). Creation fee paid in advance is non-refundable.
+                    <Info size={13} /> Amounts calculated from the collected pool (filled slots). Tournament creation fee (paid in advance) is non-refundable.
                   </div>
                 </>
               ) : (
