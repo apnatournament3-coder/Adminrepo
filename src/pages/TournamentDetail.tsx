@@ -194,11 +194,21 @@ export function TournamentDetail() {
     }
   }, [joined, secondsToStart, revealFetched, revealMin])
 
+  // Exact reveal trigger (small buffer for server/client clock skew).
+  useEffect(() => {
+    if (!joined || !revealAt || creds.data?.revealed) return
+    const ms = new Date(revealAt).getTime() - Date.now()
+    const fire = () => setRevealTick((v) => v + 1)
+    if (ms <= 0) { fire(); return }
+    const t = window.setTimeout(fire, ms + 1500)
+    return () => window.clearTimeout(t)
+  }, [joined, revealAt, creds.data?.revealed])
+
   // If we checked too early (server clock edge) or details were added late, retry until revealed.
   useEffect(() => {
     if (!joined || creds.data?.revealed) return
     if (secondsToStart > revealMin * 60) return
-    const t = window.setInterval(() => setRevealTick((v) => v + 1), 20000)
+    const t = window.setInterval(() => setRevealTick((v) => v + 1), 10000)
     return () => window.clearInterval(t)
   }, [joined, creds.data?.revealed, secondsToStart, revealMin])
 
