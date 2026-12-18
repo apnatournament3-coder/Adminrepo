@@ -161,11 +161,20 @@ export async function adminSetUserPassword(userId: string, newPassword: string) 
 }
 
 export async function signOut() {
-  // Only sign out this device; other logged-in devices stay until removed from Settings.
+  // Log out from all devices.
   try {
-    await supabase.auth.signOut({ scope: 'local' })
+    await supabase.rpc('revoke_other_sessions', { p_keep: null })
   } catch {
-    await supabase.auth.signOut()
+    /* ignore */
+  }
+  try {
+    await supabase.auth.signOut({ scope: 'global' })
+  } catch {
+    try {
+      await supabase.auth.signOut()
+    } catch {
+      /* ignore */
+    }
   }
 }
 
