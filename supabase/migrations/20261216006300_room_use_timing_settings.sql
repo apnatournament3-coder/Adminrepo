@@ -23,7 +23,6 @@ begin
   if p_room_pass is null or char_length(trim(p_room_pass)) < 2 then raise exception 'Enter a valid room password.'; end if;
   v_s := public.settings_row();
   if now() > v_t.start_time + make_interval(mins => coalesce(v_s.room_add_grace_minutes_after_start, 15)) then raise exception 'Too late to add room details.'; end if;
-  if coalesce(v_t.joined_count,0) < 1 then raise exception 'No players joined yet.'; end if;
 
   update public.tournaments
   set room_id = trim(p_room_id), room_pass = trim(p_room_pass), room_added_at = now()

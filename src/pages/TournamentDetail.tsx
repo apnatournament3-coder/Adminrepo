@@ -115,7 +115,7 @@ export function TournamentDetail() {
   const [proofVideoUrl, setProofVideoUrl] = useState<string | null>(null)
   const popupShown = useRef(false)
 
-  const { data, loading, error, reload } = useAsync(async () => {
+  const { data, loading, error, reload, setData } = useAsync(async () => {
     if (!id || !profile) return null
     const t = await getTournament(id, profile.id)
     if (!t) throw new Error('Tournament not found.')
@@ -187,11 +187,20 @@ export function TournamentDetail() {
   }, [id, tournament?.organiser_id, isOwner, adminOn])
 
   useEffect(() => {
-    if (joined && secondsToStart <= revealMin * 60 && !revealFetched) {
+    if (!joined) return
+    if (secondsToStart <= revealMin * 60 && !revealFetched) {
       setRevealFetched(true)
       setRevealTick((v) => v + 1)
     }
   }, [joined, secondsToStart, revealFetched, revealMin])
+
+  // If we checked too early (server clock edge) or details were added late, retry until revealed.
+  useEffect(() => {
+    if (!joined || creds.data?.revealed) return
+    if (secondsToStart > revealMin * 60) return
+    const t = window.setInterval(() => setRevealTick((v) => v + 1), 20000)
+    return () => window.clearInterval(t)
+  }, [joined, creds.data?.revealed, secondsToStart, revealMin])
 
   useEffect(() => {
     if (!tournament?.proof_screenshot_url || !privileged) return
@@ -204,13 +213,7 @@ export function TournamentDetail() {
   }, [tournament?.proof_video_url, privileged])
 
   useEffect(() => {
-    if (
-      creds.data?.revealed &&
-      joined &&
-      secondsToStart <= revealMin * 60 &&
-      secondsToStart > -(roomGraceMin * 60) &&
-      !popupShown.current
-    ) {
+    if (creds.data?.revealed && joined && !popupShown.current) {
       const key = `room-seen-${id}`
       if (!sessionStorage.getItem(key)) {
         sessionStorage.setItem(key, '1')
@@ -218,7 +221,7 @@ export function TournamentDetail() {
       }
       popupShown.current = true
     }
-  }, [creds.data?.revealed, joined, secondsToStart, id, revealMin, roomGraceMin])
+  }, [creds.data?.revealed, joined, id])
 
   if (loading) {
     return (
@@ -280,7 +283,7 @@ export function TournamentDetail() {
     return new Date(Math.max(base, extra)).toISOString()
   })()
   // Fixed rule: room details must be added at least 10 minutes before start.
-  const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart > 10 * 60
+  const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart >= 10 * 60
   const detailsDeadlineSeconds = secondsToStart - 10 * 60
   const checkInOpen = !tournament.started_at && secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60) && ['upcoming', 'full'].includes(tournament.status)
   const hasRoomDetails = Boolean(creds.data?.room_id && creds.data?.room_pass)
@@ -607,27 +610,28 @@ export function TournamentDetail() {
                       return { slotNo, p: p ?? null }
                     })
                   : data.participants.sort((a,b) => a.slot_no - b.slot_no).map(p => ({ slotNo: p.slot_no, p }))
-                ).map(({ slotNo, p }) => (
+                ).map(({ slotNo, p }) => {
+                  const toggleCheck = async () => {
+                    if (!p || !isOwner || !checkInOpen || matchBusy === p.id) return
+                    const next = !p.checked_in
+                    setMatchBusy(p.id)
+                    try {
+                      await organiserSetCheckin(p.id, next)
+                      setData((prev) => prev ? { ...prev, participants: prev.participants.map((x) => x.id === p.id ? { ...x, checked_in: next } : x) } : prev)
+                    } catch (err) {
+                      toast(errorMessage(err), 'error')
+                    } finally {
+                      setMatchBusy(null)
+                    }
+                  }
+                  return (
                   <div className={cn('player-row', isOwner && p && p.checked_in && 'checked-row')} key={p?.id ?? `slot-${slotNo}`}>
                     <span className="slot-no">#{slotNo}</span>
                     {p ? (
                       <>
                         <Avatar name={p.username ?? p.ign} size={32} />
                         <div className="player-main">
-                          <b
-                            className={cn(isOwner && 'clickable-name', p.checked_in && 'name-checked')}
-                            onClick={isOwner && checkInOpen && matchBusy !== p.id ? async () => {
-                              setMatchBusy(p.id)
-                              try {
-                                await organiserSetCheckin(p.id, !p.checked_in)
-                                await reload()
-                              } catch (err) {
-                                toast(errorMessage(err), 'error')
-                              } finally {
-                                setMatchBusy(null)
-                              }
-                            } : undefined}
-                          >
+                          <b className={cn(isOwner && checkInOpen && 'clickable-name', p.checked_in && 'name-checked')} onClick={toggleCheck}>
                             {p.ign}
                           </b>
                           <small>@{p.username ?? p.user_id.slice(0, 6)}</small>
@@ -638,19 +642,11 @@ export function TournamentDetail() {
                             type="button"
                             className={cn('check-pill', p.checked_in && 'done')}
                             disabled={matchBusy === p.id || !checkInOpen}
-                            onClick={async () => {
-                              setMatchBusy(p.id)
-                              try {
-                                await organiserSetCheckin(p.id, !p.checked_in)
-                                await reload()
-                              } catch (err) {
-                                toast(errorMessage(err), 'error')
-                              } finally {
-                                setMatchBusy(null)
-                              }
-                            }}
+                            onClick={toggleCheck}
+                            aria-label={p.checked_in ? 'Uncheck player' : 'Check player'}
+                            title={p.checked_in ? 'Checked (tap to undo)' : 'Tick to check player'}
                           >
-                            {p.checked_in ? 'Checked' : 'Check'}
+                            {matchBusy === p.id ? '...' : (p.checked_in ? '✓ Checked' : 'Tick')}
                           </button>
                         )}
                       </>
@@ -661,7 +657,7 @@ export function TournamentDetail() {
                       </div>
                     )}
                   </div>
-                ))}
+                )})}
               </div>
             </section>
           )}
@@ -809,6 +805,9 @@ export function TournamentDetail() {
             <div className="card-head">
               <h2>Room details</h2>
               {creds.data?.revealed ? <Badge tone="success" dot>Unlocked</Badge> : <Badge tone="muted"><Lock size={11} /> Locked</Badge>}
+              {(isOwner || adminOn || joined) && (
+                <Button size="sm" variant="ghost" onClick={() => setRevealTick((v) => v + 1)}>Check now</Button>
+              )}
             </div>
             {joined ? (
               creds.loading ? (
@@ -851,16 +850,19 @@ export function TournamentDetail() {
                   <b>Unlocks {revealMin} min before start</b>
                   <Countdown target={revealAt} className="big-countdown" />
                   <small>{formatDateTime(revealAt)}</small>
-                  {isOwner && canEditCreds && (
-                    <Button size="sm" variant="outline" onClick={() => setCredForm(true)}>Add room details</Button>
+                  {isOwner && (
+                    <Button size="sm" variant="outline" onClick={() => setCredForm(true)}>{creds.data?.room_id ? 'Edit room details' : 'Add room details'}</Button>
                   )}
                 </div>
               )
             ) : (
               <div className="room-locked">
                 <span><Lock size={22} /></span>
-                <b>Join to see room details</b>
-                <small>Only joined players can view the room ID and password.</small>
+                <b>{isOwner ? 'You are the organiser' : 'Join to see room details'}</b>
+                <small>{isOwner ? 'Add room ID and password before 10 minutes before start.' : 'Only joined players can view the room ID and password.'}</small>
+                {isOwner && canEditCreds && (
+                  <Button size="sm" variant="outline" onClick={() => setCredForm(true)}>Add room details</Button>
+                )}
               </div>
             )}
           </section>
@@ -918,10 +920,10 @@ export function TournamentDetail() {
                   Room ID/password must be added before 10 minutes of start time. Time left: <b>{Math.floor(detailsDeadlineSeconds / 60)}:{String(detailsDeadlineSeconds % 60).padStart(2,'0')}</b>. If not added, match will be auto-cancelled and refunded.
                 </Alert>
               )}
-              <Button size="sm" variant="outline" block onClick={() => setCredForm(true)}>
+              <Button size="sm" variant="outline" block disabled={!canEditCreds && !['completed','cancelled'].includes(tournament.status)} onClick={() => setCredForm(true)}>
                 <LockOpen size={15} /> {creds.data?.room_id ? 'Edit room details' : 'Add room details'}
               </Button>
-              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Editing locked (10 minutes before start). You can still view details.</small>}
+              {!canEditCreds && !['completed','cancelled'].includes(tournament.status) && <small className="muted-note">Editing locked (deadline: 10 minutes before start).</small>}
               {!tournament.started_at && ['upcoming','full'].includes(tournament.status) && (
                 <>
                   <Button size="sm" variant="primary" block loading={matchBusy==='start'} disabled={!canStartNow} onClick={async () => {
@@ -1042,7 +1044,7 @@ export function TournamentDetail() {
         open={credForm}
         onClose={() => setCredForm(false)}
         title="Room ID & password"
-        sub={`Players will see room details ${revealMin} minute${revealMin === 1 ? '' : 's'} before start. You can edit until ${roomGraceMin} minute${roomGraceMin === 1 ? '' : 's'} after start.`}
+        sub={`Players will see room details ${revealMin} minute${revealMin === 1 ? '' : 's'} before start. Room details can be added or edited until ${revealMin} minutes before start.`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setCredForm(false)}>Cancel</Button>

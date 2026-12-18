@@ -205,7 +205,6 @@ begin
   if p_room_pass is null or char_length(trim(p_room_pass)) < 2 then raise exception 'Enter a valid room password.'; end if;
   -- FIXED: room details must be added before 10 minutes of start
   if now() > v_t.start_time - interval '10 minutes' then raise exception 'Room details must be added at least 10 minutes before start time.'; end if;
-  if coalesce(v_t.joined_count,0) < 1 then raise exception 'No players joined yet.'; end if;
   insert into public.tournament_credentials (tournament_id, room_id, room_pass, updated_by, updated_at)
   values (p_tournament, trim(p_room_id), trim(p_room_pass), v_user, now())
   on conflict (tournament_id) do update set room_id = excluded.room_id, room_pass = excluded.room_pass, updated_by = excluded.updated_by, updated_at = now();
@@ -318,7 +317,6 @@ begin
     from public.tournaments t
     join public.tournament_credentials c on c.tournament_id = t.id
     where t.status in ('upcoming','full','live')
-      and t.room_id is not null
       and now() >= t.start_time - interval '10 minutes'
       and t.start_time > now() - interval '1 hour'
   loop
