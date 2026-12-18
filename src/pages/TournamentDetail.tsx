@@ -152,6 +152,7 @@ export function TournamentDetail() {
   const roomGraceMin: number = 0
   const startOpenMin: number = 0
   const startGraceMin: number = 5
+  const checkInOpenMin: number = 10
   const resultDeadlineHours: number = 6
   const verifyExtraHours: number = 1
   const prizeHoldHours = 0
@@ -295,7 +296,7 @@ export function TournamentDetail() {
   // Fixed rule: room details must be added at least 10 minutes before start.
   const canEditCreds = ['upcoming', 'full', 'live'].includes(tournament.status) && secondsToStart >= 10 * 60
   const detailsDeadlineSeconds = secondsToStart - 10 * 60
-  const checkInOpen = !tournament.started_at && secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60) && ['upcoming', 'full'].includes(tournament.status)
+  const checkInOpen = !tournament.started_at && secondsToStart <= checkInOpenMin * 60 && secondsToStart > -(startGraceMin * 60) && ['upcoming', 'full'].includes(tournament.status)
   const hasRoomDetails = Boolean(creds.data?.room_id && creds.data?.room_pass)
   const showDetailsCountdown = isOwner && !hasRoomDetails && ['upcoming', 'full'].includes(tournament.status) && secondsToStart <= 15 * 60 && secondsToStart > 10 * 60
   const startWindowOpen = secondsToStart <= startOpenMin * 60 && secondsToStart > -(startGraceMin * 60)
