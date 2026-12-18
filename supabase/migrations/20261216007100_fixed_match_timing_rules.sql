@@ -246,9 +246,9 @@ begin
   select room_id, room_pass into v_c from public.tournament_credentials where tournament_id = p_tournament;
   v_reveal := v_t.start_time - interval '10 minutes';
   if now() < v_reveal and v_t.organiser_id <> v_user and not public.is_admin() then
-    return jsonb_build_object('locked', true, 'reveal_at', v_reveal);
+    return jsonb_build_object('locked', true, 'revealed', false, 'reveal_at', v_reveal);
   end if;
-  return jsonb_build_object('locked', false, 'room_id', v_c.room_id, 'room_pass', v_c.room_pass, 'reveal_at', v_reveal);
+  return jsonb_build_object('locked', false, 'revealed', true, 'room_id', v_c.room_id, 'room_pass', v_c.room_pass, 'reveal_at', v_reveal);
 end;
 $$;
 
