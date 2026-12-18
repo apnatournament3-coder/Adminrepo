@@ -812,7 +812,7 @@ export function TournamentDetail() {
             </section>
           )}
 
-          <section className="card room-card">
+          <section className="card">
             <div className="card-head">
               <h2>Room details</h2>
               {creds.data?.revealed ? <Badge tone="success" dot>Unlocked</Badge> : <Badge tone="muted"><Lock size={11} /> Locked</Badge>}
